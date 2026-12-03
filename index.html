@@ -74,10 +74,47 @@
   .info h3{font-weight:500;font-size:15px}
   .info p{font-size:13px;color:var(--soft);margin-top:2px}
   .price{white-space:nowrap;text-align:right}
+  .price small{font-size:11px;color:var(--soft)}
+  .txt{min-width:0}
+  .info p.model{color:var(--ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card.out .pic img{opacity:.45;filter:grayscale(1)}
+  .card.out .info h3,.card.out .info p.model{color:var(--soft)}
+  .card.out .ask{border-color:var(--line);color:var(--soft)}
+  .card.out:hover .ask{background:var(--tile);color:var(--ink)}
   .price s{display:block;font-size:12px;color:var(--soft)}
   .ask{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--ink);border-radius:999px;padding:10px;font-size:14px;font-weight:500;transition:all .2s}
   .card:hover .ask{background:var(--ink);color:var(--bg)}
   .ask svg{width:16px;height:16px}
+  .card{cursor:pointer;min-width:0}
+  .card:focus-visible{outline:2px solid var(--ink);outline-offset:6px;border-radius:10px}
+  dialog{border:0;padding:0;margin:auto;width:min(860px,calc(100% - 32px));max-height:calc(100% - 32px);border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 30px 80px #0004}
+  dialog::backdrop{background:#0006;backdrop-filter:blur(3px)}
+  dialog[open]{animation:rise .35s cubic-bezier(.2,.7,.2,1)}
+  .d-close{position:absolute;top:12px;right:12px;z-index:3;width:36px;height:36px;border-radius:50%;background:var(--bg);border:1px solid var(--line);font-size:15px}
+  .d-body{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;padding:24px}
+  .d-body .pic{border-radius:14px}
+  .d-body .nav{opacity:1;display:grid}
+  .d-info{display:flex;flex-direction:column;gap:4px;padding-top:8px}
+  .d-cat{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft)}
+  .d-info h2{font-weight:600;font-size:24px;margin-top:4px}
+  .d-info .model{font-size:15px}
+  .d-color{color:var(--soft);font-size:14px}
+  .d-price{font-size:22px;font-weight:500;margin:14px 0 4px}
+  .d-price small{font-size:13px;color:var(--soft)} .d-price s{font-size:14px;color:var(--soft);margin-left:8px}
+  .d-lbl{margin-top:14px}
+  .d-sizes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}
+  .d-wa{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:999px;padding:14px;font-weight:500;font-size:15px}
+  .d-wa svg{width:18px;height:18px}
+  .d-wa.out{background:var(--tile);color:var(--ink)}
+  @media (max-width:700px){
+    dialog{width:100%;max-width:100%;max-height:92%;margin:auto 0 0;border-radius:18px 18px 0 0}
+    dialog[open]{animation:sheet .35s cubic-bezier(.2,.7,.2,1)}
+    .d-body{grid-template-columns:1fr;gap:14px;padding:16px 16px 20px}
+    .d-body .pic{aspect-ratio:4/3}
+    .d-info h2{font-size:20px}
+    .d-wa{position:sticky;bottom:0;box-shadow:0 -10px 20px var(--bg)}
+  }
+  @keyframes sheet{from{transform:translateY(100%)}to{transform:none}}
   .empty{grid-column:1/-1;text-align:center;padding:70px 0;color:var(--soft);line-height:1.6}
   .empty a{color:var(--ink);text-decoration:underline}
 
@@ -136,6 +173,11 @@
   <div class="grid" id="grid"></div>
 </main>
 
+<dialog id="dlg" aria-label="Detalle del modelo">
+  <button class="d-close" data-close aria-label="Cerrar">✕</button>
+  <div id="dlgBody" class="d-body"></div>
+</dialog>
+
 <footer>
   <div class="wrap">
     <div><b>Tienda</b>Distrito, Urb. / Calle / Nº<br>Referencia</div>
@@ -150,84 +192,180 @@
 const WHATSAPP = "51943632124"; // tu número con código de país, sin + ni espacios
 
 const CATS = {
-  mujer:  { label:"Mujer",  sizes:[35,35.5,36,36.5,37,37.5,38,38.5,39,39.5,40] },
-  hombre: { label:"Hombre", sizes:[39,40,41,41.5,42,42.5,43,45,46] }
-};
+  mujer:  { label:"Mujer" },
+  hombre: { label:"Hombre" }
+}; // las tallas de cada categoría se calculan solas a partir de los productos
 
-// Productos sacados del catálogo de Canva (págs. 1–18 Mujer, 19–29 Hombre).
-// price:null = sin precio en el Canva → se muestra "Consultar precio".
+// Productos según la hoja "Catalogo" (Google Sheets). name = modelo, desc = color.
+// prices:{talla:precio} solo cuando el precio cambia según la talla.
+// stock:false = se muestra como "Sin stock" (al final de la lista).
 // imgs: fotos del modelo (la primera es la principal). Oficiales en img/sk/, del Canva en img/.
 const PRODUCTS = [
-  {cat:"mujer", code:"114762/BBK", desc:"Negro total", price:149, sizes:[37,39.5], imgs:["img/sk/114762_bbk_hero_lg.webp","img/sk/114762_bbk_profile_01.webp","img/sk/114762_bbk_profile_05.webp","img/sk/114762_bbk_outsole.webp"]},
-  {cat:"mujer", code:"117522/BBK", desc:"Negro total", price:159, sizes:[39.5], imgs:["img/sk/117522_bbk_hero_lg.webp","img/sk/117522_bbk_profile_01.webp","img/sk/117522_bbk_profile_05.webp","img/sk/117522_bbk_outsole.webp"]},
-  {cat:"mujer", code:"117522/WHT", desc:"Blanco", price:159, sizes:[39.5], imgs:["img/sk/117522_wht_hero_lg.webp","img/sk/117522_wht_profile_01.webp","img/sk/117522_wht_profile_05.webp","img/sk/117522_wht_outsole.webp"]},
-  {cat:"mujer", code:"125925/NVBL", desc:"Azul marino y azul", price:139, sizes:[39.5], imgs:["img/sk/125925_nvbl_hero_lg.webp","img/sk/125925_nvbl_profile_01.webp","img/sk/125925_nvbl_profile_05.webp","img/sk/125925_nvbl_outsole.webp"]},
-  {cat:"mujer", code:"128619/WLB", desc:"Blanco y celeste", price:159, sizes:[39], imgs:["img/sk/128619_wlb_hero_lg.webp","img/sk/128619_wlb_profile_01.webp","img/sk/128619_wlb_profile_05.webp","img/sk/128619_wlb_outsole.webp"]},
-  {cat:"mujer", code:"128650/PNK", desc:"Rosado", price:159, sizes:[36.5,37.5,38,38.5,39,40], imgs:["img/sk/128650_pnk_hero_lg.webp","img/sk/128650_pnk_profile_01.webp","img/sk/128650_pnk_profile_05.webp","img/sk/128650_pnk_outsole.webp"]},
-  {cat:"mujer", code:"129000/RAS", desc:"Frambuesa", price:159, sizes:[39], imgs:["img/sk/129000_ras_hero_lg.webp","img/sk/129000_ras_profile_01.webp","img/sk/129000_ras_profile_05.webp","img/sk/129000_ras_outsole.webp"]},
-  {cat:"mujer", code:"129470/PKCL", desc:"Rosado coral", price:169, sizes:[39.5], imgs:["img/sk/129470_pkcl_hero_lg.webp","img/sk/129470_pkcl_profile_01.webp","img/sk/129470_pkcl_profile_05.webp","img/sk/129470_pkcl_outsole.webp"]},
-  {cat:"mujer", code:"129826/LTGY", desc:"Gris claro", price:159, sizes:[39,39.5], imgs:["img/sk/129826_ltgy_hero_lg.webp","img/sk/129826_ltgy_profile_01.webp","img/sk/129826_ltgy_profile_05.webp","img/sk/129826_ltgy_outsole.webp"]},
-  {cat:"mujer", code:"139470/LTGY", desc:"Gris claro", price:169, sizes:[39.5], imgs:["img/69095efe.webp"]},
-  {cat:"mujer", code:"149267/WLV", desc:"Blanco y lavanda", price:179, sizes:[39], imgs:["img/sk/149267_wlv_hero_lg.webp","img/sk/149267_wlv_profile_01.webp","img/sk/149267_wlv_profile_05.webp","img/sk/149267_wlv_outsole.webp"]},
-  {cat:"mujer", code:"149267/WLV", desc:"Blanco y lavanda", price:159, sizes:[39], imgs:["img/7c1dd1da.webp"]},
-  {cat:"mujer", code:"150215/NTGD", desc:"Natural y dorado", price:149, sizes:[39.5], imgs:["img/sk/150215_ntgd_hero_lg.webp","img/sk/150215_ntgd_profile_01.webp","img/sk/150215_ntgd_profile_05.webp","img/sk/150215_ntgd_outsole.webp"]},
-  {cat:"mujer", code:"150373/WTRG", desc:"Blanco", price:149, sizes:[39.5], imgs:["img/sk/150373_wtrg_hero_lg.webp","img/sk/150373_wtrg_profile_01.webp","img/sk/150373_wtrg_profile_05.webp","img/sk/150373_wtrg_outsole.webp"]},
-  {cat:"mujer", code:"150412/BKW", desc:"Negro y blanco", price:179, sizes:[39.5,40], imgs:["img/sk/150412_bkw_hero_lg.webp","img/sk/150412_bkw_profile_01.webp","img/sk/150412_bkw_profile_05.webp","img/sk/150412_bkw_outsole.webp"]},
-  {cat:"mujer", code:"150475/WSL", desc:"Blanco y plateado", price:159, sizes:[39.5,40], imgs:["img/sk/150475_wsl_hero_lg.webp","img/sk/150475_wsl_profile_01.webp","img/sk/150475_wsl_profile_05.webp","img/sk/150475_wsl_outsole.webp"]},
-  {cat:"mujer", code:"150725/NTBR", desc:"Natural y marrón", price:179, sizes:[39.5], imgs:["img/sk/150725_ntbr_hero_lg.webp","img/sk/150725_ntbr_profile_01.webp","img/sk/150725_ntbr_profile_05.webp","img/sk/150725_ntbr_outsole.webp"]},
-  {cat:"mujer", code:"155196/NAT", desc:"Natural", price:159, sizes:[39.5], imgs:["img/sk/155196_nat_hero_lg.webp","img/sk/155196_nat_profile_01.webp","img/sk/155196_nat_profile_05.webp","img/sk/155196_nat_outsole.webp"]},
-  {cat:"mujer", code:"180268/GYPK", desc:"Gris y rosado", price:159, sizes:[39.5], imgs:["img/sk/180268_gypk_hero_lg.webp","img/sk/180268_gypk_profile_01.webp","img/sk/180268_gypk_profile_05.webp","img/sk/180268_gypk_outsole.webp"]},
-  {cat:"mujer", code:"185390/WMLT", desc:"Blanco multicolor", price:159, sizes:[39], imgs:["img/sk/185390_wmlt_hero_lg.webp","img/sk/185390_wmlt_profile_01.webp","img/sk/185390_wmlt_profile_05.webp","img/sk/185390_wmlt_outsole.webp"]},
-  {cat:"mujer", code:"104744/NVY", desc:"Azul marino", price:null, sizes:[36,38], imgs:["img/sk/104744_nvy_hero_lg.webp","img/sk/104744_nvy_profile_01.webp","img/sk/104744_nvy_profile_05.webp","img/sk/104744_nvy_outsole.webp"]},
-  {cat:"mujer", code:"114596/GLD", desc:"Dorado", price:null, sizes:[36], imgs:["img/sk/114596_gld_hero_lg.webp","img/sk/114596_gld_profile_01.webp","img/sk/114596_gld_profile_05.webp","img/sk/114596_gld_outsole.webp"]},
-  {cat:"mujer", code:"114596/SIL", desc:"Plateado", price:null, sizes:[38], imgs:["img/sk/114596_sil_hero_lg.webp","img/sk/114596_sil_profile_01.webp","img/sk/114596_sil_profile_05.webp","img/sk/114596_sil_outsole.webp"]},
-  {cat:"mujer", code:"117624/GYMT", desc:"Gris multicolor", price:null, sizes:[36,37], imgs:["img/sk/117624_gymt_hero_lg.webp","img/sk/117624_gymt_profile_01.webp","img/sk/117624_gymt_profile_05.webp","img/sk/117624_gymt_outsole.webp"]},
-  {cat:"mujer", code:"117730/WHT", desc:"Blanco", price:null, sizes:[36.5], imgs:["img/sk/117730_wht_hero_lg.webp","img/sk/117730_wht_profile_01.webp","img/sk/117730_wht_profile_05.webp","img/sk/117730_wht_outsole.webp"]},
-  {cat:"mujer", code:"125920/TPBL", desc:"Topo y azul", price:null, sizes:[35,35.5,38.5], imgs:["img/sk/125920_tpbl_hero_lg.webp","img/sk/125920_tpbl_profile_01.webp","img/sk/125920_tpbl_profile_05.webp","img/sk/125920_tpbl_outsole.webp"]},
-  {cat:"mujer", code:"129826/LTGY", desc:"Gris claro", price:null, sizes:[38.5], imgs:["img/sk/129826_ltgy_hero_lg.webp","img/sk/129826_ltgy_profile_01.webp","img/sk/129826_ltgy_profile_05.webp","img/sk/129826_ltgy_outsole.webp"]},
-  {cat:"mujer", code:"150218/GYMT", desc:"Gris multicolor", price:null, sizes:[38.5], imgs:["img/sk/150218_gymt_hero_lg.webp","img/sk/150218_gymt_profile_01.webp","img/sk/150218_gymt_profile_05.webp","img/sk/150218_gymt_outsole.webp"]},
-  {cat:"mujer", code:"150556/WGY", desc:"Blanco y gris", price:null, sizes:[38.5], imgs:["img/sk/150556_wgy_hero_lg.webp","img/sk/150556_wgy_profile_01.webp"]},
-  {cat:"mujer", code:"150620/MVE", desc:"Malva", price:null, sizes:[40], imgs:["img/sk/150620_mve_hero_lg.webp","img/sk/150620_mve_profile_01.webp","img/sk/150620_mve_profile_05.webp","img/sk/150620_mve_outsole.webp"]},
-  {cat:"mujer", code:"150621/OLV", desc:"Verde oliva", price:null, sizes:[36.5], imgs:["img/sk/150621_olv_hero_lg.webp","img/sk/150621_olv_profile_01.webp","img/sk/150621_olv_profile_05.webp","img/sk/150621_olv_outsole.webp"]},
-  {cat:"mujer", code:"150668/NVY", desc:"Azul marino", price:null, sizes:[36], imgs:["img/sk/150668_nvy_hero_lg.webp","img/sk/150668_nvy_profile_01.webp","img/sk/150668_nvy_profile_05.webp","img/sk/150668_nvy_outsole.webp"]},
-  {cat:"mujer", code:"177118/BLK", desc:"Negro", price:null, sizes:[36], imgs:["img/sk/177118_blk_hero_lg.webp","img/sk/177118_blk_profile_01.webp","img/sk/177118_blk_profile_05.webp","img/sk/177118_blk_outsole.webp"]},
-  {cat:"mujer", code:"177209/OFWT", desc:"Blanco hueso", price:null, sizes:[40], imgs:["img/sk/177209_ofwt_hero_lg.webp","img/sk/177209_ofwt_profile_01.webp","img/sk/177209_ofwt_profile_05.webp","img/sk/177209_ofwt_outsole.webp"]},
-  {cat:"mujer", code:"177344/TPE", desc:"Topo", price:null, sizes:[36.5,40], imgs:["img/sk/177344_tpe_hero_lg.webp","img/sk/177344_tpe_profile_01.webp","img/sk/177344_tpe_profile_05.webp","img/sk/177344_tpe_outsole.webp"]},
-  {cat:"mujer", code:"177394/BLK", desc:"Negro", price:null, sizes:[37], imgs:["img/sk/177394_blk_hero_lg.webp","img/sk/177394_blk_profile_01.webp","img/sk/177394_blk_profile_05.webp","img/sk/177394_blk_outsole.webp"]},
-  {cat:"mujer", code:"177817/SIL", desc:"Plateado", price:null, sizes:[36.5], imgs:["img/sk/177817_sil_hero_lg.webp","img/sk/177817_sil_profile_01.webp","img/sk/177817_sil_profile_05.webp","img/sk/177817_sil_outsole.webp"]},
-  {cat:"mujer", code:"185176/BLK", desc:"Negro", price:null, sizes:[36,38], imgs:["img/sk/185176_blk_hero_lg.webp","img/sk/185176_blk_profile_01.webp","img/sk/185176_blk_profile_05.webp","img/sk/185176_blk_outsole.webp"]},
-  {cat:"mujer", code:"303574L/GRY", desc:"Gris", price:null, sizes:[37,38], imgs:["img/sk/303574l_gry_hero_lg.webp","img/sk/303574l_gry_profile_01.webp","img/sk/303574l_gry_profile_05.webp","img/sk/303574l_gry_outsole.webp"]},
-  {cat:"mujer", code:"303643L/GYMT", desc:"Gris multicolor", price:null, sizes:[37], imgs:["img/07e9b4d6.webp"]},
-  {cat:"mujer", code:"310230L/PWMT", desc:"Blanco y morado", price:null, sizes:[36], imgs:["img/7f376c82.webp"]},
-  {cat:"hombre", code:"118423/CCL", desc:"Carbón", price:159, sizes:[46], imgs:["img/sk/118423_ccl_hero_lg.webp","img/sk/118423_ccl_profile_01.webp","img/sk/118423_ccl_profile_05.webp","img/sk/118423_ccl_outsole.webp"]},
-  {cat:"hombre", code:"205326/BLK", desc:"Negro", price:159, sizes:[46], imgs:["img/sk/205326_blk_hero_lg.webp","img/sk/205326_blk_profile_01.webp","img/sk/205326_blk_profile_05.webp","img/sk/205326_blk_outsole.webp"]},
-  {cat:"hombre", code:"220839/WHT", desc:"Blanco", price:169, sizes:[46], imgs:["img/sk/220839_wht_hero_lg.webp","img/sk/220839_wht_profile_01.webp","img/sk/220839_wht_profile_05.webp","img/sk/220839_wht_outsole.webp"]},
-  {cat:"hombre", code:"220861/WBK", desc:"Blanco y negro", price:149, sizes:[46], imgs:["img/sk/220861_wbk_hero_lg.webp","img/sk/220861_wbk_profile_01.webp","img/sk/220861_wbk_profile_05.webp","img/sk/220861_wbk_outsole.webp"]},
-  {cat:"hombre", code:"232618/BBK", desc:"Negro total", price:169, sizes:[46], imgs:["img/sk/232618_bbk_hero_lg.webp","img/sk/232618_bbk_profile_01.webp","img/sk/232618_bbk_profile_05.webp","img/sk/232618_bbk_outsole.webp"]},
-  {cat:"hombre", code:"232618/CCBK", desc:"Carbón y negro", price:169, sizes:[46], imgs:["img/sk/232618_ccbk_hero_lg.webp","img/sk/232618_ccbk_profile_01.webp","img/sk/232618_ccbk_profile_05.webp","img/sk/232618_ccbk_outsole.webp"]},
-  {cat:"hombre", code:"232709/TLBK", desc:"Turquesa y negro", price:149, sizes:[46], imgs:["img/sk/232709_tlbk_hero_lg.webp","img/sk/232709_tlbk_profile_01.webp","img/sk/232709_tlbk_profile_05.webp","img/sk/232709_tlbk_outsole.webp"]},
-  {cat:"hombre", code:"232930/BBK", desc:"Negro total", price:169, sizes:[46], imgs:["img/sk/232930_bbk_hero_lg.webp","img/sk/232930_bbk_profile_01.webp","img/sk/232930_bbk_profile_05.webp","img/sk/232930_bbk_outsole.webp"]},
-  {cat:"hombre", code:"237783/OLV", desc:"Verde oliva", price:149, sizes:[39,46], imgs:["img/sk/237783_olv_hero_lg.webp","img/sk/237783_olv_profile_01.webp","img/sk/237783_olv_profile_05.webp","img/sk/237783_olv_outsole.webp"]},
-  {cat:"hombre", code:"237806/OLV", desc:"Verde oliva", price:169, sizes:[40,45,46], imgs:["img/sk/237806_olv_hero_lg.webp","img/sk/237806_olv_profile_01.webp","img/sk/237806_olv_profile_05.webp","img/sk/237806_olv_outsole.webp"]},
-  {cat:"hombre", code:"237812/OLV", desc:"Verde oliva", price:169, sizes:[46], imgs:["img/sk/237812_olv_hero_lg.webp","img/sk/237812_olv_profile_01.webp","img/sk/237812_olv_profile_05.webp","img/sk/237812_olv_outsole.webp"]},
-  {cat:"hombre", code:"251202/NVY", desc:"Azul marino", price:159, sizes:[46], imgs:["img/sk/251202_nvy_hero_lg.webp","img/sk/251202_nvy_profile_01.webp","img/sk/251202_nvy_profile_05.webp","img/sk/251202_nvy_outsole.webp"]},
-  {cat:"hombre", code:"118107/NVY", desc:"Azul marino", price:null, sizes:[40], imgs:["img/sk/118107_nvy_hero_lg.webp","img/sk/118107_nvy_profile_01.webp","img/sk/118107_nvy_profile_05.webp","img/sk/118107_nvy_outsole.webp"]},
-  {cat:"hombre", code:"118113W/DKNV", desc:"Azul oscuro", price:null, sizes:[42], imgs:["img/sk/118113w_dknv_hero_lg.webp","img/sk/118113w_dknv_profile_01.webp","img/sk/118113w_dknv_profile_05.webp","img/sk/118113w_dknv_outsole.webp"]},
-  {cat:"hombre", code:"183360/NVY", desc:"Azul marino", price:null, sizes:[41], imgs:["img/sk/183360_nvy_hero_lg.webp","img/sk/183360_nvy_profile_01.webp","img/sk/183360_nvy_profile_05.webp","img/sk/183360_nvy_outsole.webp"]},
-  {cat:"hombre", code:"205732/COC", desc:"Marrón", price:null, sizes:[42,43], imgs:["img/sk/205732_coc_hero_lg.webp","img/sk/205732_coc_profile_01.webp","img/sk/205732_coc_profile_05.webp","img/sk/205732_coc_outsole.webp"]},
-  {cat:"hombre", code:"216705/BBK", desc:"Negro total", price:null, sizes:[42], imgs:["img/sk/216705_bbk_hero_lg.webp","img/sk/216705_bbk_profile_01.webp","img/sk/216705_bbk_profile_05.webp","img/sk/216705_bbk_outsole.webp"]},
-  {cat:"hombre", code:"220609/SLT", desc:"Gris pizarra", price:null, sizes:[45], imgs:["img/sk/220609_slt_hero_lg.webp","img/sk/220609_slt_profile_01.webp","img/sk/220609_slt_profile_05.webp","img/sk/220609_slt_outsole.webp"]},
-  {cat:"hombre", code:"232081/NVOR", desc:"Azul marino y naranja", price:null, sizes:[42], imgs:["img/sk/232081_nvor_hero_lg.webp","img/sk/232081_nvor_profile_01.webp","img/sk/232081_nvor_profile_05.webp","img/sk/232081_nvor_outsole.webp"]},
-  {cat:"hombre", code:"232709/TLBL", desc:"Turquesa y negro", price:null, sizes:[41.5], imgs:["img/sk/232709_tlbk_hero_lg.webp","img/sk/232709_tlbk_profile_01.webp","img/sk/232709_tlbk_profile_05.webp","img/sk/232709_tlbk_outsole.webp"]},
-  {cat:"hombre", code:"232712/TPBL", desc:"Topo y azul", price:null, sizes:[42.5], imgs:["img/sk/232712_tpbl_hero_lg.webp","img/sk/232712_tpbl_profile_01.webp","img/sk/232712_tpbl_profile_05.webp","img/sk/232712_tpbl_outsole.webp"]},
-  {cat:"hombre", code:"232930/OLBK", desc:"Oliva y negro", price:null, sizes:[41], imgs:["img/sk/232930_olbk_hero_lg.webp","img/sk/232930_olbk_profile_01.webp","img/sk/232930_olbk_profile_05.webp","img/sk/232930_olbk_outsole.webp"]},
-  {cat:"hombre", code:"233023/BKCC", desc:"Negro y carbón", price:null, sizes:[41,42], imgs:["img/sk/233023_bkcc_hero_lg.webp","img/sk/233023_bkcc_profile_01.webp","img/sk/233023_bkcc_profile_05.webp","img/sk/233023_bkcc_outsole.webp"]},
-  {cat:"hombre", code:"233103/BBK", desc:"Negro total", price:null, sizes:[40], imgs:["img/sk/233103_bbk_hero_lg.webp","img/sk/233103_bbk_profile_01.webp","img/sk/233103_bbk_profile_05.webp","img/sk/233103_bbk_outsole.webp"]},
-  {cat:"hombre", code:"237783/BLK", desc:"Negro", price:null, sizes:[39,40], imgs:["img/sk/237783_blk_hero_lg.webp","img/sk/237783_blk_profile_01.webp","img/sk/237783_blk_profile_05.webp","img/sk/237783_blk_outsole.webp"]},
-  {cat:"hombre", code:"246110C/WBK", desc:"Blanco y negro", price:null, sizes:[41,41.5], imgs:["img/sk/246110c_wbk_hero_lg.webp","img/sk/246110c_wbk_profile_01.webp","img/sk/246110c_wbk_profile_05.webp","img/sk/246110c_wbk_outsole.webp"]},
-  {cat:"hombre", code:"246117/WBMT", desc:"Blanco multicolor", price:null, sizes:[40], imgs:["img/sk/246117_wbmt_hero_lg.webp","img/sk/246117_wbmt_profile_01.webp","img/sk/246117_wbmt_profile_05.webp","img/sk/246117_wbmt_outsole.webp"]}
+  {cat:"mujer", code:"117391/BBK", name:"Bobs B Flex Hi – Linear Force", desc:"Negro total", price:149, sizes:[35], imgs:["img/sk/117391_bbk_hero_lg.webp","img/sk/117391_bbk_profile_01.webp","img/sk/117391_bbk_profile_05.webp","img/sk/117391_bbk_outsole.webp"]},
+  {cat:"mujer", code:"125884/BKMT", name:"Go Walk Max Cushioning Hyper Burst – Nathalie", desc:"Negro multicolor", price:159, sizes:[35,36,37,38,38.5], imgs:["img/sk/125884_bkmt_hero_lg.webp","img/sk/125884_bkmt_profile_01.webp","img/sk/125884_bkmt_profile_05.webp","img/sk/125884_bkmt_outsole.webp"]},
+  {cat:"mujer", code:"128619/NVLV", name:"Go Run Consistent 2.0 – Captiva", desc:"Azul marino y lavanda", price:159, sizes:[35], imgs:["img/sk/128619_nvlv_hero_lg.webp","img/sk/128619_nvlv_profile_01.webp","img/sk/128619_nvlv_profile_05.webp","img/sk/128619_nvlv_outsole.webp"]},
+  {cat:"mujer", code:"128619/WLB", name:"Go Run Consistent 2.0 – Captiva", desc:"Blanco y celeste", price:159, sizes:[35,39], imgs:["img/sk/128619_wlb_hero_lg.webp","img/sk/128619_wlb_profile_01.webp","img/sk/128619_wlb_profile_05.webp","img/sk/128619_wlb_outsole.webp"]},
+  {cat:"mujer", code:"129826/LTGY", name:"Glide-Step Vortex – Avalin", desc:"Gris claro", price:159, sizes:[35,35.5,39,39.5], imgs:["img/sk/129826_ltgy_hero_lg.webp","img/sk/129826_ltgy_profile_01.webp","img/sk/129826_ltgy_profile_05.webp","img/sk/129826_ltgy_outsole.webp"]},
+  {cat:"mujer", code:"177344/TPE", name:"Billion 2 – Spotlight Chic", desc:"Topo", price:159, sizes:[35,36.5], imgs:["img/sk/177344_tpe_hero_lg.webp","img/sk/177344_tpe_profile_01.webp","img/sk/177344_tpe_profile_05.webp","img/sk/177344_tpe_outsole.webp"]},
+  {cat:"mujer", code:"190153/NTGD", name:"Zinger Evo – Wordl Striker", desc:"Natural y dorado", price:149, sizes:[35], imgs:["img/sk/190153_ntgd_hero_lg.webp","img/sk/190153_ntgd_profile_01.webp","img/sk/190153_ntgd_profile_05.webp","img/sk/190153_ntgd_outsole.webp"]},
+  {cat:"mujer", code:"303949L/NTTP", name:"Contour Foam", desc:"Natural y topo", price:169, sizes:[35], imgs:["img/sk/303949l_nttp_hero_lg.webp","img/sk/303949l_nttp_profile_01.webp","img/sk/303949l_nttp_profile_05.webp","img/sk/303949l_nttp_outsole.webp"]},
+  {cat:"mujer", code:"304104L/WHT", name:"Contour Foam – Gentle Bloom", desc:"Blanco", price:169, sizes:[35], imgs:["img/sk/304104l_wht_hero_lg.webp","img/sk/304104l_wht_profile_01.webp","img/sk/304104l_wht_profile_05.webp","img/sk/304104l_wht_outsole.webp"]},
+  {cat:"mujer", code:"310384L/WHT", name:"Uno Lite – Metallic Mode", desc:"Blanco", price:159, sizes:[35], imgs:["img/sk/310384l_wht_hero_lg.webp","img/sk/310384l_wht_profile_01.webp","img/sk/310384l_wht_profile_05.webp","img/sk/310384l_wht_outsole.webp"]},
+  {cat:"mujer", code:"310387L/BBK", name:"Uno Lite – Easy Zip", desc:"Negro total", price:149, sizes:[35,36], imgs:["img/sk/310387l_bbk_hero_lg.webp","img/sk/310387l_bbk_profile_01.webp","img/sk/310387l_bbk_profile_05.webp","img/sk/310387l_bbk_outsole.webp"]},
+  {cat:"mujer", code:"310387L/ROS", name:"Uno Lite – Easy Zip", desc:"Rosa", price:149, sizes:[35], imgs:["img/sk/310387l_ros_hero_lg.webp","img/sk/310387l_ros_profile_01.webp","img/sk/310387l_ros_profile_05.webp","img/sk/310387l_ros_outsole.webp"]},
+  {cat:"mujer", code:"150242/OFWT", name:"D'Lites – Corduroy Chic", desc:"Blanco hueso", price:179, sizes:[35], imgs:["img/sk/150242_ofwt_hero_lg.webp","img/sk/150242_ofwt_profile_01.webp","img/sk/150242_ofwt_profile_05.webp","img/sk/150242_ofwt_outsole.webp"]},
+  {cat:"mujer", code:"155196/NUDE", name:"Uno – Shimmer Away", desc:"Nude", price:159, sizes:[35], imgs:["img/sk/155196_nude_hero_lg.webp","img/sk/155196_nude_profile_01.webp","img/sk/155196_nude_profile_05.webp","img/sk/155196_nude_outsole.webp"]},
+  {cat:"mujer", code:"150384/TPGD", name:"Fashion Fit 2.0 – Moonlight Glow", desc:"Topo y dorado", price:149, sizes:[35], imgs:["img/sk/150384_tpgd_hero_lg.webp","img/sk/150384_tpgd_profile_01.webp","img/sk/150384_tpgd_profile_05.webp","img/sk/150384_tpgd_outsole.webp"]},
+  {cat:"mujer", code:"117661/OLV", name:"Bobs Arc Waves 2.0 – Now You", desc:"Verde oliva", price:169, sizes:[35.5], imgs:["img/sk/117661_olv_hero_lg.webp","img/sk/117661_olv_profile_01.webp","img/sk/117661_olv_profile_05.webp","img/sk/117661_olv_outsole.webp"]},
+  {cat:"mujer", code:"125920/TPBL", name:"Go Walk 8 – Britt", desc:"Topo y azul", price:149, sizes:[35.5], imgs:["img/sk/125920_tpbl_hero_lg.webp","img/sk/125920_tpbl_profile_01.webp","img/sk/125920_tpbl_profile_05.webp","img/sk/125920_tpbl_outsole.webp"]},
+  {cat:"mujer", code:"150377/BKNV", name:"Skech-Air Dynamight 2.0 – Upward Shift", desc:"Negro y azul marino", price:159, sizes:[35.5], imgs:["img/sk/150377_bknv_hero_lg.webp","img/sk/150377_bknv_profile_01.webp","img/sk/150377_bknv_profile_05.webp","img/sk/150377_bknv_outsole.webp"]},
+  {cat:"mujer", code:"177118/BBK", name:"Uno – Banksia Luxe", desc:"Negro total", price:159, sizes:[35.5], imgs:["img/sk/177118_bbk_hero_lg.webp","img/sk/177118_bbk_profile_01.webp","img/sk/177118_bbk_profile_05.webp","img/sk/177118_bbk_outsole.webp"]},
+  {cat:"mujer", code:"177209/BLK", name:"Arch Fit Arcade – Cuddle Steps", desc:"Negro", price:149, sizes:[35.5], imgs:["img/sk/177209_blk_hero_lg.webp","img/sk/177209_blk_profile_01.webp","img/sk/177209_blk_profile_05.webp","img/sk/177209_blk_outsole.webp"]},
+  {cat:"mujer", code:"150770/BKMV", name:"Skech-Air Summits", desc:"Negro y malva", price:159, sizes:[36,37,38], imgs:["img/sk/150770_bkmv_hero_lg.webp","img/sk/150770_bkmv_profile_01.webp","img/sk/150770_bkmv_profile_05.webp","img/sk/150770_bkmv_outsole.webp"]},
+  {cat:"mujer", code:"180268/TPMT", name:"Glide-Step Sole – Paradise Valley", desc:"Topo multicolor", price:179, sizes:[36,37.5,38], imgs:["img/sk/180268_tpmt_hero_lg.webp","img/sk/180268_tpmt_profile_01.webp","img/sk/180268_tpmt_profile_05.webp","img/sk/180268_tpmt_outsole.webp"]},
+  {cat:"mujer", code:"310230L/PWMT", name:"SKX – 228", desc:"Blanco y morado", price:129, sizes:[36,36.5,37], imgs:["img/7f376c82.webp"]},
+  {cat:"mujer", code:"117624/GYMT", name:"Bobs Squad 4 – Staple Look", desc:"Gris multicolor", price:159, sizes:[36], imgs:["img/sk/117624_gymt_hero_lg.webp","img/sk/117624_gymt_profile_01.webp","img/sk/117624_gymt_profile_05.webp","img/sk/117624_gymt_outsole.webp"]},
+  {cat:"mujer", code:"150370/NVLV", name:"Skech-Air Dynamight 2.0 – New Heights", desc:"Azul marino y lavanda", price:149, sizes:[36], imgs:["img/sk/150370_nvlv_hero_lg.webp","img/sk/150370_nvlv_profile_01.webp","img/sk/150370_nvlv_profile_05.webp","img/sk/150370_nvlv_outsole.webp"]},
+  {cat:"mujer", code:"150668/NVY", name:"Summits Plus – Summer Haze", desc:"Azul marino", price:149, sizes:[36], imgs:["img/sk/150668_nvy_hero_lg.webp","img/sk/150668_nvy_profile_01.webp","img/sk/150668_nvy_profile_05.webp","img/sk/150668_nvy_outsole.webp"]},
+  {cat:"mujer", code:"177873/TPE", name:"Uno – Metallic Sliders", desc:"Topo", price:169, sizes:[36,37,38], imgs:["img/sk/177873_tpe_hero_lg.webp","img/sk/177873_tpe_profile_01.webp","img/sk/177873_tpe_profile_05.webp","img/sk/177873_tpe_outsole.webp"]},
+  {cat:"mujer", code:"177873/WHT", name:"Uno – Metallic Sliders", desc:"Blanco", price:169, sizes:[36,37], imgs:["img/sk/177873_wht_hero_lg.webp","img/sk/177873_wht_profile_01.webp"]},
+  {cat:"mujer", code:"177873/BLK", name:"Uno – Metallic Sliders", desc:"Negro", price:169, sizes:[36,37], imgs:["img/sk/177873_blk_hero_lg.webp","img/sk/177873_blk_profile_01.webp"]},
+  {cat:"mujer", code:"149693/PLUM", name:"Skech-Air Dynamight 2.0 – Soft Expressions", desc:"Ciruela", price:119, sizes:[36], imgs:["img/sk/149693_plum_hero_lg.webp","img/sk/149693_plum_profile_01.webp","img/sk/149693_plum_profile_05.webp","img/sk/149693_plum_outsole.webp"]},
+  {cat:"mujer", code:"117617/BLK", name:"Bobs B Love – True Delight", desc:"Negro", price:159, sizes:[36], imgs:["img/sk/117617_blk_hero_lg.webp","img/sk/117617_blk_profile_01.webp","img/sk/117617_blk_profile_05.webp","img/sk/117617_blk_outsole.webp"]},
+  {cat:"mujer", code:"185176/BLK", name:"Hiland – Illuminated Neutrals", desc:"Negro", price:139, sizes:[36,38], prices:{36:159,38:139}, imgs:["img/sk/185176_blk_hero_lg.webp","img/sk/185176_blk_profile_01.webp","img/sk/185176_blk_profile_05.webp","img/sk/185176_blk_outsole.webp"]},
+  {cat:"mujer", code:"114596/BLK", name:"Bobs Billie – Wild Comfort", desc:"Negro", price:149, sizes:[36], imgs:["img/sk/114596_blk_hero_lg.webp","img/sk/114596_blk_profile_01.webp","img/sk/114596_blk_profile_05.webp","img/sk/114596_blk_outsole.webp"]},
+  {cat:"mujer", code:"114596/GLD", name:"Bobs Billie – Wild Comfort", desc:"Dorado", price:149, sizes:[36,38.5], imgs:["img/sk/114596_gld_hero_lg.webp","img/sk/114596_gld_profile_01.webp","img/sk/114596_gld_profile_05.webp","img/sk/114596_gld_outsole.webp"]},
+  {cat:"mujer", code:"190008/BKMT", name:"Uno – Open Your Heart", desc:"Negro multicolor", price:159, sizes:[36], imgs:["img/sk/190008_bkmt_hero_lg.webp","img/sk/190008_bkmt_profile_01.webp","img/sk/190008_bkmt_profile_05.webp","img/sk/190008_bkmt_outsole.webp"]},
+  {cat:"mujer", code:"150291/NVBL", name:"Summits – Quiet Dream", desc:"Azul marino y azul", price:139, sizes:[36], imgs:["img/sk/150291_nvbl_hero_lg.webp","img/sk/150291_nvbl_profile_01.webp","img/sk/150291_nvbl_profile_05.webp","img/sk/150291_nvbl_outsole.webp"]},
+  {cat:"mujer", code:"125128/LTBL", name:"Go Walk Glide-Step 2.0 – Vanessa", desc:"Celeste", price:159, sizes:[36,39], imgs:["img/sk/125128_ltbl_hero_lg.webp","img/sk/125128_ltbl_profile_01.webp","img/sk/125128_ltbl_profile_05.webp","img/sk/125128_ltbl_outsole.webp"]},
+  {cat:"mujer", code:"149990/BKW", name:"Skech-Lite Pro", desc:"Negro y blanco", price:149, sizes:[36.5], imgs:["img/sk/149990_bkw_hero_lg.webp","img/sk/149990_bkw_profile_01.webp","img/sk/149990_bkw_profile_05.webp","img/sk/149990_bkw_outsole.webp"]},
+  {cat:"mujer", code:"117730/WHT", name:"Bobs Moda Flex", desc:"Blanco", price:139, sizes:[36.5], imgs:["img/sk/117730_wht_hero_lg.webp","img/sk/117730_wht_profile_01.webp","img/sk/117730_wht_profile_05.webp","img/sk/117730_wht_outsole.webp"]},
+  {cat:"mujer", code:"128650/PNK", name:"Go Run Consistent 2.0 – Arveda", desc:"Rosado", price:159, sizes:[36.5,38.5,39,40], imgs:["img/sk/128650_pnk_hero_lg.webp","img/sk/128650_pnk_profile_01.webp","img/sk/128650_pnk_profile_05.webp","img/sk/128650_pnk_outsole.webp"]},
+  {cat:"mujer", code:"150621/OLV", name:"Skech-Lite Pro 2.0 – Fresh Flow", desc:"Verde oliva", price:139, sizes:[36.5], imgs:["img/sk/150621_olv_hero_lg.webp","img/sk/150621_olv_profile_01.webp","img/sk/150621_olv_profile_05.webp","img/sk/150621_olv_outsole.webp"]},
+  {cat:"mujer", code:"104547/NVY", name:"Glide-Step – Pursuit", desc:"Azul marino", price:169, sizes:[36.5], imgs:["img/sk/104547_nvy_hero_lg.webp","img/sk/104547_nvy_profile_01.webp","img/sk/104547_nvy_profile_05.webp","img/sk/104547_nvy_outsole.webp"]},
+  {cat:"mujer", code:"177817/SIL", name:"Uno CTL – Luxe Steps", desc:"Plateado", price:149, sizes:[36.5], imgs:["img/sk/177817_sil_hero_lg.webp","img/sk/177817_sil_profile_01.webp","img/sk/177817_sil_profile_05.webp","img/sk/177817_sil_outsole.webp"]},
+  {cat:"mujer", code:"185057/BKRG", name:"Eden LX – Slight Shimmer", desc:"Negro y oro rosa", price:149, sizes:[36.5], imgs:["img/sk/185057_bkrg_hero_lg.webp","img/sk/185057_bkrg_profile_01.webp","img/sk/185057_bkrg_profile_05.webp","img/sk/185057_bkrg_outsole.webp"]},
+  {cat:"mujer", code:"150471/BKLV", name:"Edgeride – Power Flow", desc:"Negro y lavanda", price:159, sizes:[36.5], imgs:["img/sk/150471_bklv_hero_lg.webp","img/sk/150471_bklv_profile_01.webp","img/sk/150471_bklv_profile_05.webp","img/sk/150471_bklv_outsole.webp"]},
+  {cat:"mujer", code:"108002/BKPR", name:"Work Pomeria", desc:"Negro y morado", price:169, sizes:[37,40], imgs:["img/sk/108002_bkpr_hero_lg.webp","img/sk/108002_bkpr_profile_01.webp"]},
+  {cat:"mujer", code:"114762/BBK", name:"Keepsakes Lite – Cozy Blend", desc:"Negro total", price:149, sizes:[37,37.5,39.5], imgs:["img/sk/114762_bbk_hero_lg.webp","img/sk/114762_bbk_profile_01.webp","img/sk/114762_bbk_profile_05.webp","img/sk/114762_bbk_outsole.webp"]},
+  {cat:"mujer", code:"125643/HPK", name:"Go Walk Now – Khloe", desc:"Fucsia", price:149, sizes:[37], imgs:["img/sk/125643_hpk_hero_lg.webp","img/sk/125643_hpk_profile_01.webp","img/sk/125643_hpk_profile_05.webp","img/sk/125643_hpk_outsole.webp"]},
+  {cat:"mujer", code:"177394/BLK", name:"Uno Lite – Floating Steps", desc:"Negro", price:159, sizes:[37], imgs:["img/sk/177394_blk_hero_lg.webp","img/sk/177394_blk_profile_01.webp","img/sk/177394_blk_profile_05.webp","img/sk/177394_blk_outsole.webp"]},
+  {cat:"mujer", code:"303855L/LAV", name:"Go Run 400 V2 – Tetra Speed", desc:"Lavanda", price:119, sizes:[37], imgs:["img/sk/303855l_lav_hero_lg.webp","img/sk/303855l_lav_profile_01.webp","img/sk/303855l_lav_profile_05.webp","img/sk/303855l_lav_outsole.webp"]},
+  {cat:"mujer", code:"150007/LBMT", name:"D'Lux Walker 2.0 – Active Pace", desc:"Celeste multicolor", price:159, sizes:[37,40], imgs:["img/sk/150007_lbmt_hero_lg.webp","img/sk/150007_lbmt_profile_01.webp","img/sk/150007_lbmt_profile_05.webp","img/sk/150007_lbmt_outsole.webp"]},
+  {cat:"mujer", code:"303574L/GRY", name:"Selectors – Reset Activate", desc:"Gris", price:129, sizes:[37], imgs:["img/sk/303574l_gry_hero_lg.webp","img/sk/303574l_gry_profile_01.webp","img/sk/303574l_gry_profile_05.webp","img/sk/303574l_gry_outsole.webp"]},
+  {cat:"mujer", code:"303643L/GYMT", name:"Microspec Tread – Extraordinary Ease", desc:"Gris multicolor", price:119, sizes:[37], imgs:["img/07e9b4d6.webp"]},
+  {cat:"mujer", code:"150754/BKLB", name:"Arch Fit Summits – Daily Flow", desc:"Negro y celeste", price:159, sizes:[37,38], imgs:["img/sk/150754_bklb_hero_lg.webp","img/sk/150754_bklb_profile_01.webp","img/sk/150754_bklb_profile_05.webp","img/sk/150754_bklb_outsole.webp"]},
+  {cat:"mujer", code:"185202/PNK", name:"Arch Fit Legend – Vivid Hues", desc:"Rosado", price:129, sizes:[37], imgs:["img/sk/185202_pnk_hero_lg.webp","img/sk/185202_pnk_profile_01.webp","img/sk/185202_pnk_profile_05.webp","img/sk/185202_pnk_outsole.webp"]},
+  {cat:"mujer", code:"310581L/NTMT", name:"Hotshot – Kickoff Squad", desc:"Natural multicolor", price:129, sizes:[37], imgs:["img/sk/310581l_ntmt_hero_lg.webp","img/sk/310581l_ntmt_profile_01.webp","img/sk/310581l_ntmt_profile_05.webp","img/sk/310581l_ntmt_outsole.webp"]},
+  {cat:"mujer", code:"129000/RAS", name:"Go Run Elevate 2.0", desc:"Frambuesa", price:159, sizes:[37,37.5], imgs:["img/sk/129000_ras_hero_lg.webp","img/sk/129000_ras_profile_01.webp","img/sk/129000_ras_profile_05.webp","img/sk/129000_ras_outsole.webp"]},
+  {cat:"mujer", code:"303855L/NVY", name:"Go Run 400 V2 – Tetra Speed", desc:"Azul marino", price:119, sizes:[37], imgs:["img/sk/303855l_nvy_hero_lg.webp","img/sk/303855l_nvy_profile_01.webp","img/sk/303855l_nvy_profile_05.webp","img/sk/303855l_nvy_outsole.webp"]},
+  {cat:"mujer", code:"177394/OFWT", name:"Uno Lite – Floating Steps", desc:"Blanco hueso", price:149, sizes:[37.5], imgs:["img/sk/177394_ofwt_hero_lg.webp","img/sk/177394_ofwt_profile_01.webp","img/sk/177394_ofwt_profile_05.webp","img/sk/177394_ofwt_outsole.webp"]},
+  {cat:"mujer", code:"128605/WBK", name:"Go Run Consistent 2.0 – Engaged", desc:"Blanco y negro", price:149, sizes:[37.5], imgs:["img/sk/128605_wbk_hero_lg.webp","img/sk/128605_wbk_profile_01.webp","img/sk/128605_wbk_profile_05.webp","img/sk/128605_wbk_outsole.webp"]},
+  {cat:"mujer", code:"150572/NVY", name:"Plush Foam", desc:"Azul marino", price:159, sizes:[38], imgs:["img/sk/150572_nvy_hero_lg.webp","img/sk/150572_nvy_profile_01.webp","img/sk/150572_nvy_profile_05.webp","img/sk/150572_nvy_outsole.webp"]},
+  {cat:"mujer", code:"114596/SIL", name:"Bobs Billie – Wild Comfort", desc:"Plateado", price:149, sizes:[38], imgs:["img/sk/114596_sil_hero_lg.webp","img/sk/114596_sil_profile_01.webp","img/sk/114596_sil_profile_05.webp","img/sk/114596_sil_outsole.webp"]},
+  {cat:"mujer", code:"150801/NAT", name:"Ultra Flex 4.0", desc:"Natural", price:149, sizes:[38], imgs:["img/sk/150801_nat_hero_lg.webp","img/sk/150801_nat_profile_01.webp","img/sk/150801_nat_profile_05.webp","img/sk/150801_nat_outsole.webp"]},
+  {cat:"mujer", code:"137469/BKW", name:"Max Cushioning Lite Aura – Quinn", desc:"Negro y blanco", price:159, sizes:[38], imgs:["img/sk/137469_bkw_hero_lg.webp","img/sk/137469_bkw_profile_01.webp","img/sk/137469_bkw_profile_05.webp","img/sk/137469_bkw_outsole.webp"]},
+  {cat:"mujer", code:"129202/BKW", name:"Max Run – Pacewave", desc:"Negro y blanco", price:169, sizes:[38.5,39,40], imgs:["img/sk/129202_bkw_hero_lg.webp","img/sk/129202_bkw_profile_01.webp","img/sk/129202_bkw_profile_05.webp","img/sk/129202_bkw_outsole.webp"]},
+  {cat:"mujer", code:"177700/BBK", name:"Uno Court – Courted", desc:"Negro total", price:149, sizes:[38.5], imgs:["img/sk/177700_bbk_hero_lg.webp","img/sk/177700_bbk_profile_01.webp","img/sk/177700_bbk_profile_05.webp","img/sk/177700_bbk_outsole.webp"]},
+  {cat:"mujer", code:"125662/RSGD", name:"Go Walk Now – Aura", desc:"Oro rosa", price:159, sizes:[38.5], imgs:["img/sk/125662_rsgd_hero_lg.webp","img/sk/125662_rsgd_profile_01.webp","img/sk/125662_rsgd_profile_05.webp","img/sk/125662_rsgd_outsole.webp"]},
+  {cat:"mujer", code:"125920/BBK", name:"Go Walk 8 – Britt", desc:"Negro total", price:149, sizes:[38.5,39.5], imgs:["img/sk/125920_bbk_hero_lg.webp","img/sk/125920_bbk_profile_01.webp","img/sk/125920_bbk_profile_05.webp","img/sk/125920_bbk_outsole.webp"]},
+  {cat:"mujer", code:"128619/GYLB", name:"Go Run Consistent 2.0 – Captiva", desc:"Gris y celeste", price:159, sizes:[38.5], imgs:["img/sk/128619_gylb_hero_lg.webp","img/sk/128619_gylb_profile_01.webp","img/sk/128619_gylb_profile_05.webp","img/sk/128619_gylb_outsole.webp"]},
+  {cat:"mujer", code:"185390/WMLT", name:"Jade – Lustrous Luxury", desc:"Blanco multicolor", price:149, sizes:[39], imgs:["img/sk/185390_wmlt_hero_lg.webp","img/sk/185390_wmlt_profile_01.webp","img/sk/185390_wmlt_profile_05.webp","img/sk/185390_wmlt_outsole.webp"]},
+  {cat:"mujer", code:"149267/WLV", name:"D'Lites – Ladies Night", desc:"Blanco y lavanda", price:179, sizes:[39,40], imgs:["img/sk/149267_wlv_hero_lg.webp","img/sk/149267_wlv_profile_01.webp","img/sk/149267_wlv_profile_05.webp","img/sk/149267_wlv_outsole.webp"]},
+  {cat:"mujer", code:"117522/BBK", name:"Bobs Chaos Hi – Dazzling Glint", desc:"Negro total", price:159, sizes:[39.5], imgs:["img/sk/117522_bbk_hero_lg.webp","img/sk/117522_bbk_profile_01.webp","img/sk/117522_bbk_profile_05.webp","img/sk/117522_bbk_outsole.webp"]},
+  {cat:"mujer", code:"117522/WHT", name:"Bobs Chaos Hi – Dazzling Glint", desc:"Blanco", price:159, sizes:[39.5], imgs:["img/sk/117522_wht_hero_lg.webp","img/sk/117522_wht_profile_01.webp","img/sk/117522_wht_profile_05.webp","img/sk/117522_wht_outsole.webp"]},
+  {cat:"mujer", code:"124836/WHT", name:"Go Walk Flex – Grand Entry", desc:"Blanco", price:149, sizes:[39.5], imgs:["img/sk/124836_wht_hero_lg.webp","img/sk/124836_wht_profile_01.webp","img/sk/124836_wht_profile_05.webp","img/sk/124836_wht_outsole.webp"]},
+  {cat:"mujer", code:"129470/LTGY", name:"Max Cushioning Endeavour", desc:"Gris claro", price:169, sizes:[39.5], imgs:["img/69095efe.webp"]},
+  {cat:"mujer", code:"129470/PKCL", name:"Max Cushioning Endeavour", desc:"Rosado coral", price:169, sizes:[39.5], imgs:["img/sk/129470_pkcl_hero_lg.webp","img/sk/129470_pkcl_profile_01.webp","img/sk/129470_pkcl_profile_05.webp","img/sk/129470_pkcl_outsole.webp"]},
+  {cat:"mujer", code:"150373/WTRG", name:"Skech-Air Dynamight 2.0 – Modern Glimpse", desc:"Blanco", price:159, sizes:[39.5], imgs:["img/sk/150373_wtrg_hero_lg.webp","img/sk/150373_wtrg_profile_01.webp","img/sk/150373_wtrg_profile_05.webp","img/sk/150373_wtrg_outsole.webp"]},
+  {cat:"mujer", code:"150462/NAT", name:"Ultra Flex 3.0 – Breezy Bliss", desc:"Natural", price:149, sizes:[39.5], imgs:["img/sk/150462_nat_hero_lg.webp","img/sk/150462_nat_profile_01.webp","img/sk/150462_nat_profile_05.webp","img/sk/150462_nat_outsole.webp"]},
+  {cat:"mujer", code:"150475/WSL", name:"Edgeride – Silver Eclipse", desc:"Blanco y plateado", price:159, sizes:[39.5,40], imgs:["img/sk/150475_wsl_hero_lg.webp","img/sk/150475_wsl_profile_01.webp","img/sk/150475_wsl_profile_05.webp","img/sk/150475_wsl_outsole.webp"]},
+  {cat:"mujer", code:"150725/NTBR", name:"D'Lites – Vintage Wave", desc:"Natural y marrón", price:179, sizes:[39.5], imgs:["img/sk/150725_ntbr_hero_lg.webp","img/sk/150725_ntbr_profile_01.webp","img/sk/150725_ntbr_profile_05.webp","img/sk/150725_ntbr_outsole.webp"]},
+  {cat:"mujer", code:"155196/NAT", name:"Uno – Shimmer Away", desc:"Natural", price:159, sizes:[39.5], imgs:["img/sk/155196_nat_hero_lg.webp","img/sk/155196_nat_profile_01.webp","img/sk/155196_nat_profile_05.webp","img/sk/155196_nat_outsole.webp"]},
+  {cat:"mujer", code:"150412/BKW", name:"Contour Foam – Sweet Nostalgia", desc:"Negro y blanco", price:179, sizes:[39.5,40], imgs:["img/sk/150412_bkw_hero_lg.webp","img/sk/150412_bkw_profile_01.webp","img/sk/150412_bkw_profile_05.webp","img/sk/150412_bkw_outsole.webp"]},
+  {cat:"mujer", code:"150392/NVBL", name:"D'Lux Walker 3.0 – True Motion", desc:"Azul marino y azul", price:169, sizes:[39.5], imgs:["img/sk/150392_nvbl_hero_lg.webp","img/sk/150392_nvbl_profile_01.webp","img/sk/150392_nvbl_profile_05.webp","img/sk/150392_nvbl_outsole.webp"]},
+  {cat:"mujer", code:"180268/GYPK", name:"Glide-Step Sole – Paradise Valley", desc:"Gris y rosado", price:179, sizes:[39.5,40], imgs:["img/sk/180268_gypk_hero_lg.webp","img/sk/180268_gypk_profile_01.webp","img/sk/180268_gypk_profile_05.webp","img/sk/180268_gypk_outsole.webp"]},
+  {cat:"mujer", code:"150215/NTGD", name:"Flex Appeal 5.0 – Luxe Glow", desc:"Natural y dorado", price:139, sizes:[39.5], imgs:["img/sk/150215_ntgd_hero_lg.webp","img/sk/150215_ntgd_profile_01.webp","img/sk/150215_ntgd_profile_05.webp","img/sk/150215_ntgd_outsole.webp"]},
+  {cat:"mujer", code:"104744/NVY", name:"Virtue – Ester", desc:"Azul marino", price:149, sizes:[40], imgs:["img/sk/104744_nvy_hero_lg.webp","img/sk/104744_nvy_profile_01.webp","img/sk/104744_nvy_profile_05.webp","img/sk/104744_nvy_outsole.webp"]},
+  {cat:"mujer", code:"124840/TPE", name:"Go Walk Flex – Talli", desc:"Topo", price:149, sizes:[40], imgs:["img/sk/124840_tpe_hero_lg.webp","img/sk/124840_tpe_profile_01.webp","img/sk/124840_tpe_profile_05.webp","img/sk/124840_tpe_outsole.webp"]},
+  {cat:"mujer", code:"129825/WMLT", name:"Glide-Step Vortex", desc:"Blanco multicolor", price:169, sizes:[40], imgs:["img/sk/129825_wmlt_hero_lg.webp","img/sk/129825_wmlt_profile_01.webp","img/sk/129825_wmlt_profile_05.webp","img/sk/129825_wmlt_outsole.webp"]},
+  {cat:"mujer", code:"150370/BKRG", name:"Skech-Air Dynamight 2.0 – New Heights", desc:"Negro y oro rosa", price:149, sizes:[40], imgs:["img/sk/150370_bkrg_hero_lg.webp","img/sk/150370_bkrg_profile_01.webp","img/sk/150370_bkrg_profile_05.webp","img/sk/150370_bkrg_outsole.webp"]},
+  {cat:"mujer", code:"150373/NTGD", name:"Skech-Air Dynamight 2.0 – Modern Glimpse", desc:"Natural y dorado", price:159, sizes:[40], imgs:["img/sk/150373_ntgd_hero_lg.webp","img/sk/150373_ntgd_profile_01.webp","img/sk/150373_ntgd_profile_05.webp","img/sk/150373_ntgd_outsole.webp"]},
+  {cat:"mujer", code:"150820/WSGD", name:"Skech-Gel – Retro Pulse", desc:"Blanco, plateado y dorado", price:159, sizes:[40], imgs:["img/sk/150820_wsgd_hero_lg.webp","img/sk/150820_wsgd_profile_01.webp","img/sk/150820_wsgd_profile_05.webp","img/sk/150820_wsgd_outsole.webp"]},
+  {cat:"mujer", code:"177815/PKMT", name:"Uno CTL – Subtle Shimmer", desc:"Rosado multicolor", price:149, sizes:[40], imgs:["img/sk/177815_pkmt_hero_lg.webp","img/sk/177815_pkmt_profile_01.webp","img/sk/177815_pkmt_profile_05.webp","img/sk/177815_pkmt_outsole.webp"]},
+  {cat:"mujer", code:"180134/GRMT", name:"D'Lites Hiker – Echo Lake", desc:"Verde multicolor", price:169, sizes:[40], imgs:["img/sk/180134_grmt_hero_lg.webp","img/sk/180134_grmt_profile_01.webp","img/sk/180134_grmt_profile_05.webp","img/sk/180134_grmt_outsole.webp"]},
+  {cat:"mujer", code:"180359/GYPK", name:"Arch Fit Hillcrest", desc:"Gris y rosado", price:159, sizes:[40], imgs:["img/sk/180359_gypk_hero_lg.webp","img/sk/180359_gypk_profile_01.webp","img/sk/180359_gypk_profile_05.webp","img/sk/180359_gypk_outsole.webp"]},
+  {cat:"mujer", code:"180395/BKNT", name:"Ridge Oak – The Elms", desc:"Negro y natural", price:149, sizes:[40], imgs:["img/sk/180395_bknt_hero_lg.webp","img/sk/180395_bknt_profile_01.webp"]},
+  {cat:"mujer", code:"150620/MVE", name:"Skech-Lite Pro 2.0 – Everyday Pace", desc:"Malva", price:139, sizes:[40], imgs:["img/sk/150620_mve_hero_lg.webp","img/sk/150620_mve_profile_01.webp","img/sk/150620_mve_profile_05.webp","img/sk/150620_mve_outsole.webp"]},
+  {cat:"mujer", code:"150820/WBPR", name:"Skech-Gel – Retro Pulse", desc:"Blanco, negro y morado", price:159, sizes:[40], imgs:["img/sk/150820_wbpr_hero_lg.webp","img/sk/150820_wbpr_profile_01.webp","img/sk/150820_wbpr_profile_05.webp","img/sk/150820_wbpr_outsole.webp"]},
+  {cat:"mujer", code:"117661/BLK", name:"Bobs Arc Waves 2.0 – Now You", desc:"Negro", price:159, sizes:[40], imgs:["img/sk/117661_blk_hero_lg.webp","img/sk/117661_blk_profile_01.webp","img/sk/117661_blk_profile_05.webp","img/sk/117661_blk_outsole.webp"]},
+  {cat:"mujer", code:"150012/NVLV", name:"Skech-Lite Pro – Natural Beauty", desc:"Azul marino y lavanda", price:149, sizes:[40], imgs:["img/sk/150012_nvlv_hero_lg.webp","img/sk/150012_nvlv_profile_01.webp","img/sk/150012_nvlv_profile_05.webp","img/sk/150012_nvlv_outsole.webp"]},
+  {cat:"hombre", code:"237744/OLGY", name:"Vigor AT", desc:"Verde oliva y gris", price:169, sizes:[39], imgs:["img/sk/237744_olgy_hero_lg.webp","img/sk/237744_olgy_profile_01.webp","img/sk/237744_olgy_profile_05.webp","img/sk/237744_olgy_outsole.webp"]},
+  {cat:"hombre", code:"237783/OLV", name:"Ridge Oak – Smith Mill", desc:"Verde oliva", price:149, sizes:[39,40,46], imgs:["img/sk/237783_olv_hero_lg.webp","img/sk/237783_olv_profile_01.webp","img/sk/237783_olv_profile_05.webp","img/sk/237783_olv_outsole.webp"]},
+  {cat:"hombre", code:"237783/BLK", name:"Ridge Oak – Smith Mill", desc:"Negro", price:149, sizes:[39,40], imgs:["img/sk/237783_blk_hero_lg.webp","img/sk/237783_blk_profile_01.webp","img/sk/237783_blk_profile_05.webp","img/sk/237783_blk_outsole.webp"]},
+  {cat:"hombre", code:"237783/NVY", name:"Ridge Oak – Smith Mill", desc:"Azul marino", price:149, sizes:[39,45], imgs:["img/sk/237783_nvy_hero_lg.webp","img/sk/237783_nvy_profile_01.webp","img/sk/237783_nvy_profile_05.webp","img/sk/237783_nvy_outsole.webp"]},
+  {cat:"hombre", code:"216782/OLV", name:"Go Walk 8 – Day", desc:"Verde oliva", price:139, sizes:[39.5,45], imgs:["img/sk/216782_olv_hero_lg.webp","img/sk/216782_olv_profile_01.webp","img/sk/216782_olv_profile_05.webp","img/sk/216782_olv_outsole.webp"]},
+  {cat:"hombre", code:"220382/NVY", name:"Go Run Now – Lightdrive", desc:"Azul marino", price:149, sizes:[39.5,41,41.5], imgs:["img/sk/220382_nvy_hero_lg.webp","img/sk/220382_nvy_profile_01.webp","img/sk/220382_nvy_profile_05.webp","img/sk/220382_nvy_outsole.webp"]},
+  {cat:"hombre", code:"220861/BKCC", name:"Go Run Consistent 2.0 – Mapleton", desc:"Negro y carbón", price:159, sizes:[39.5], imgs:["img/sk/220861_bkcc_hero_lg.webp","img/sk/220861_bkcc_profile_01.webp","img/sk/220861_bkcc_profile_05.webp","img/sk/220861_bkcc_outsole.webp"]},
+  {cat:"hombre", code:"220866/NVY", name:"Go Run Consistent 2.0", desc:"Azul marino", price:159, sizes:[39.5], imgs:["img/sk/220866_nvy_hero_lg.webp","img/sk/220866_nvy_profile_01.webp","img/sk/220866_nvy_profile_05.webp","img/sk/220866_nvy_outsole.webp"]},
+  {cat:"hombre", code:"237806/OLV", name:"Hillcrest 2.0 – Sabbaday Falls", desc:"Verde oliva", price:159, sizes:[39.5], imgs:["img/sk/237806_olv_hero_lg.webp","img/sk/237806_olv_profile_01.webp","img/sk/237806_olv_profile_05.webp","img/sk/237806_olv_outsole.webp"]},
+  {cat:"hombre", code:"210889/BKGY", name:"Slade – Caster", desc:"Negro y gris", price:159, sizes:[39.5], imgs:["img/sk/210889_bkgy_hero_lg.webp","img/sk/210889_bkgy_profile_01.webp","img/sk/210889_bkgy_profile_05.webp","img/sk/210889_bkgy_outsole.webp"]},
+  {cat:"hombre", code:"118303/BLK", name:"Bobs Squad Chaos – Tough Walk", desc:"Negro", price:159, sizes:[40], imgs:["img/sk/118303_blk_hero_lg.webp","img/sk/118303_blk_profile_01.webp","img/sk/118303_blk_profile_05.webp","img/sk/118303_blk_outsole.webp"]},
+  {cat:"hombre", code:"220861/WBK", name:"Go Run Consistent 2.0 – Mapleton", desc:"Blanco y negro", price:149, sizes:[40,41.5,45.5,46], imgs:["img/sk/220861_wbk_hero_lg.webp","img/sk/220861_wbk_profile_01.webp","img/sk/220861_wbk_profile_05.webp","img/sk/220861_wbk_outsole.webp"]},
+  {cat:"hombre", code:"205326/DSRT", name:"Mako 2.0 – Huxli", desc:"Arena", price:159, sizes:[40], imgs:["img/sk/205326_dsrt_hero_lg.webp","img/sk/205326_dsrt_profile_01.webp","img/sk/205326_dsrt_profile_05.webp","img/sk/205326_dsrt_outsole.webp"]},
+  {cat:"hombre", code:"246117/WBMT", name:"State Champ", desc:"Blanco multicolor", price:159, sizes:[40], imgs:["img/sk/246117_wbmt_hero_lg.webp","img/sk/246117_wbmt_profile_01.webp","img/sk/246117_wbmt_profile_05.webp","img/sk/246117_wbmt_outsole.webp"]},
+  {cat:"hombre", code:"220613/TPBK", name:"Max Cushioning Endeavour", desc:"Topo y negro", price:169, sizes:[40], imgs:["img/sk/220613_tpbk_hero_lg.webp","img/sk/220613_tpbk_profile_01.webp","img/sk/220613_tpbk_profile_05.webp","img/sk/220613_tpbk_outsole.webp"]},
+  {cat:"hombre", code:"118107/NVY", name:"Bobs B Flex – Frigid Edge", desc:"Azul marino", price:149, sizes:[40,41.5,42,43,44], imgs:["img/sk/118107_nvy_hero_lg.webp","img/sk/118107_nvy_profile_01.webp","img/sk/118107_nvy_profile_05.webp","img/sk/118107_nvy_outsole.webp"]},
+  {cat:"hombre", code:"233103/BBK", name:"Equalizer 6.0 – Stoaver", desc:"Negro total", price:149, sizes:[40], imgs:["img/sk/233103_bbk_hero_lg.webp","img/sk/233103_bbk_profile_01.webp","img/sk/233103_bbk_profile_05.webp","img/sk/233103_bbk_outsole.webp"]},
+  {cat:"hombre", code:"183360/NVY", name:"Uno Flex – Echo Air", desc:"Azul marino", price:159, sizes:[41], imgs:["img/sk/183360_nvy_hero_lg.webp","img/sk/183360_nvy_profile_01.webp","img/sk/183360_nvy_profile_05.webp","img/sk/183360_nvy_outsole.webp"]},
+  {cat:"hombre", code:"246110C/WBK", name:"Viper Court Rally", desc:"Blanco y negro", price:159, sizes:[41,42], imgs:["img/sk/246110c_wbk_hero_lg.webp","img/sk/246110c_wbk_profile_01.webp","img/sk/246110c_wbk_profile_05.webp","img/sk/246110c_wbk_outsole.webp"]},
+  {cat:"hombre", code:"183125/NVY", name:"Uno Lite – Floating Steps", desc:"Azul marino", price:159, sizes:[41,41.5], imgs:["img/sk/183125_nvy_hero_lg.webp","img/sk/183125_nvy_profile_01.webp","img/sk/183125_nvy_profile_05.webp","img/sk/183125_nvy_outsole.webp"]},
+  {cat:"hombre", code:"233039/BBK", name:"Track – Ezral", desc:"Negro total", price:149, sizes:[41,42,42.5,43], imgs:["img/sk/233039_bbk_hero_lg.webp","img/sk/233039_bbk_profile_01.webp","img/sk/233039_bbk_profile_05.webp","img/sk/233039_bbk_outsole.webp"]},
+  {cat:"hombre", code:"233047/BKW", name:"Summits – Leyter", desc:"Negro y blanco", price:159, sizes:[41,41.5,42,42.5,43], imgs:["img/sk/233047_bkw_hero_lg.webp","img/sk/233047_bkw_profile_01.webp","img/sk/233047_bkw_profile_05.webp","img/sk/233047_bkw_outsole.webp"]},
+  {cat:"hombre", code:"232930/OLBK", name:"Glide-Step Pro", desc:"Oliva y negro", price:169, sizes:[41], imgs:["img/sk/232930_olbk_hero_lg.webp","img/sk/232930_olbk_profile_01.webp","img/sk/232930_olbk_profile_05.webp","img/sk/232930_olbk_outsole.webp"]},
+  {cat:"hombre", code:"118113W/DKNV", name:"Bobs B Flex – Glacial Edge", desc:"Azul oscuro", price:159, sizes:[41,42], imgs:["img/sk/118113w_dknv_hero_lg.webp","img/sk/118113w_dknv_profile_01.webp","img/sk/118113w_dknv_profile_05.webp","img/sk/118113w_dknv_outsole.webp"]},
+  {cat:"hombre", code:"233183/WBK", name:"Skech-Lite Pro 2.0 – Aldor", desc:"Blanco y negro", price:149, sizes:[41], imgs:["img/sk/233183_wbk_hero_lg.webp","img/sk/233183_wbk_profile_01.webp","img/sk/233183_wbk_profile_05.webp","img/sk/233183_wbk_outsole.webp"]},
+  {cat:"hombre", code:"220610/GYLM", name:"Max Cushioning Endeavour – Cardova", desc:"Gris y lima", price:169, sizes:[41.5], imgs:["img/sk/220610_gylm_hero_lg.webp","img/sk/220610_gylm_profile_01.webp","img/sk/220610_gylm_profile_05.webp","img/sk/220610_gylm_outsole.webp"]},
+  {cat:"hombre", code:"254017/WBL", name:"Sport Court 2.0 – Stromm", desc:"Blanco y azul", price:139, sizes:[41.5], imgs:["img/sk/254017_wbl_hero_lg.webp","img/sk/254017_wbl_profile_01.webp","img/sk/254017_wbl_profile_05.webp","img/sk/254017_wbl_outsole.webp"]},
+  {cat:"hombre", code:"232712/TPBL", name:"Arch Fit 2.0 – Lestur", desc:"Topo y azul", price:159, sizes:[41.5,42.5,44], imgs:["img/sk/232712_tpbl_hero_lg.webp","img/sk/232712_tpbl_profile_01.webp","img/sk/232712_tpbl_profile_05.webp","img/sk/232712_tpbl_outsole.webp"]},
+  {cat:"hombre", code:"232709/TLBK", name:"Arch Fit 2.0 – Upperhand", desc:"Turquesa y negro", price:159, sizes:[41.5,46], imgs:["img/sk/232709_tlbk_hero_lg.webp","img/sk/232709_tlbk_profile_01.webp","img/sk/232709_tlbk_profile_05.webp","img/sk/232709_tlbk_outsole.webp"]},
+  {cat:"hombre", code:"251202/BBK", name:"Courtside – Cali Steps", desc:"Negro total", price:159, sizes:[41.5,42,42.5,43,44], imgs:["img/sk/251202_bbk_hero_lg.webp","img/sk/251202_bbk_profile_01.webp","img/sk/251202_bbk_profile_05.webp","img/sk/251202_bbk_outsole.webp"]},
+  {cat:"hombre", code:"205606/TAN", name:"Murette – Scofield", desc:"Camel", price:159, sizes:[42], imgs:["img/sk/205606_tan_hero_lg.webp","img/sk/205606_tan_profile_01.webp","img/sk/205606_tan_profile_05.webp","img/sk/205606_tan_outsole.webp"]},
+  {cat:"hombre", code:"232081/NVOR", name:"Track – Moulton", desc:"Azul marino y naranja", price:139, sizes:[42], imgs:["img/sk/232081_nvor_hero_lg.webp","img/sk/232081_nvor_profile_01.webp","img/sk/232081_nvor_profile_05.webp","img/sk/232081_nvor_outsole.webp"]},
+  {cat:"hombre", code:"77188/BLK", name:"Cessnock", desc:"Negro", price:149, sizes:[42,43], imgs:["img/sk/77188_blk_hero_lg.webp","img/sk/77188_blk_profile_01.webp","img/sk/77188_blk_profile_05.webp","img/sk/77188_blk_outsole.webp"]},
+  {cat:"hombre", code:"205732/COC", name:"Hasting – Graham", desc:"Marrón", price:159, sizes:[42,43], imgs:["img/sk/205732_coc_hero_lg.webp","img/sk/205732_coc_profile_01.webp","img/sk/205732_coc_profile_05.webp","img/sk/205732_coc_outsole.webp"]},
+  {cat:"hombre", code:"205606/CHOC", name:"Murette – Scofield", desc:"Chocolate", price:159, sizes:[42.5], imgs:["img/sk/205606_choc_hero_lg.webp","img/sk/205606_choc_profile_01.webp","img/sk/205606_choc_profile_05.webp","img/sk/205606_choc_outsole.webp"]},
+  {cat:"hombre", code:"216507/BKRD", name:"Go Walk Flex – Vespid", desc:"Negro y rojo", price:159, sizes:[42.5], imgs:["img/sk/216507_bkrd_hero_lg.webp","img/sk/216507_bkrd_profile_01.webp","img/sk/216507_bkrd_profile_05.webp","img/sk/216507_bkrd_outsole.webp"]},
+  {cat:"hombre", code:"183023/CHOC", name:"Uno – Banksia Luxe", desc:"Chocolate", price:159, sizes:[43], imgs:["img/sk/183023_choc_hero_lg.webp","img/sk/183023_choc_profile_01.webp","img/sk/183023_choc_profile_05.webp","img/sk/183023_choc_outsole.webp"]},
+  {cat:"hombre", code:"246220/WAQ", name:"SKX Aero Pulse", desc:"Blanco y aqua", price:210, sizes:[44], imgs:["img/sk/246220_waq_hero_lg.webp","img/sk/246220_waq_profile_01.webp","img/sk/246220_waq_profile_05.webp","img/sk/246220_waq_outsole.webp"]},
+  {cat:"hombre", code:"183121/BLK", name:"Uno Lite – Suited Lite", desc:"Negro", price:149, sizes:[45], imgs:["img/sk/183121_blk_hero_lg.webp","img/sk/183121_blk_profile_01.webp"]},
+  {cat:"hombre", code:"220609/SLT", name:"Max Cushioning Endeavour – Ardena", desc:"Gris pizarra", price:169, sizes:[45], imgs:["img/sk/220609_slt_hero_lg.webp","img/sk/220609_slt_profile_01.webp","img/sk/220609_slt_profile_05.webp","img/sk/220609_slt_outsole.webp"]},
+  {cat:"hombre", code:"205326/BLK", name:"Mako 2.0 – Huxli", desc:"Negro", price:159, sizes:[45,45.5], imgs:["img/sk/205326_blk_hero_lg.webp","img/sk/205326_blk_profile_01.webp","img/sk/205326_blk_profile_05.webp","img/sk/205326_blk_outsole.webp"]},
+  {cat:"hombre", code:"251200/RDW", name:"Courtside – Cali Dudez", desc:"Rojo y blanco", price:159, sizes:[45], imgs:["img/sk/251200_rdw_hero_lg.webp","img/sk/251200_rdw_profile_01.webp","img/sk/251200_rdw_profile_05.webp","img/sk/251200_rdw_outsole.webp"]},
+  {cat:"hombre", code:"217020/BKW", name:"Go Walk Glide-Step 2.0 – Vic", desc:"Negro y blanco", price:169, sizes:[45.5], imgs:["img/sk/217020_bkw_hero_lg.webp","img/sk/217020_bkw_profile_01.webp","img/sk/217020_bkw_profile_05.webp","img/sk/217020_bkw_outsole.webp"]},
+  {cat:"hombre", code:"220839/WHT", name:"Max Cushioning Premier 2.0 – Advantageous 2", desc:"Blanco", price:159, sizes:[45.5,46], imgs:["img/sk/220839_wht_hero_lg.webp","img/sk/220839_wht_profile_01.webp","img/sk/220839_wht_profile_05.webp","img/sk/220839_wht_outsole.webp"]},
+  {cat:"hombre", code:"237806/BLK", name:"Hillcrest 2.0 – Sabbaday Falls", desc:"Negro", price:159, sizes:[45.5], imgs:["img/sk/237806_blk_hero_lg.webp","img/sk/237806_blk_profile_01.webp","img/sk/237806_blk_profile_05.webp","img/sk/237806_blk_outsole.webp"]},
+  {cat:"hombre", code:"237806/BRN", name:"Hillcrest 2.0 – Sabbaday Falls", desc:"Marrón", price:159, sizes:[45.5], imgs:["img/sk/237806_brn_hero_lg.webp","img/sk/237806_brn_profile_01.webp","img/sk/237806_brn_profile_05.webp","img/sk/237806_brn_outsole.webp"]},
+  {cat:"hombre", code:"118423/CCL", name:"Bobs Squad 4", desc:"Carbón", price:149, sizes:[46], imgs:["img/sk/118423_ccl_hero_lg.webp","img/sk/118423_ccl_profile_01.webp","img/sk/118423_ccl_profile_05.webp","img/sk/118423_ccl_outsole.webp"]},
+  {cat:"hombre", code:"232618/CCBK", name:"Contour Foam – Cordelux", desc:"Carbón y negro", price:169, sizes:[46], imgs:["img/sk/232618_ccbk_hero_lg.webp","img/sk/232618_ccbk_profile_01.webp","img/sk/232618_ccbk_profile_05.webp","img/sk/232618_ccbk_outsole.webp"]},
+  {cat:"hombre", code:"237812/OLV", name:"Glide-Step Sole – Glover Peak", desc:"Verde oliva", price:169, sizes:[46], imgs:["img/sk/237812_olv_hero_lg.webp","img/sk/237812_olv_profile_01.webp","img/sk/237812_olv_profile_05.webp","img/sk/237812_olv_outsole.webp"]},
+  {cat:"hombre", code:"251202/NVY", name:"Courtside – Cali Steps", desc:"Azul marino", price:149, sizes:[46], imgs:["img/sk/251202_nvy_hero_lg.webp","img/sk/251202_nvy_profile_01.webp","img/sk/251202_nvy_profile_05.webp","img/sk/251202_nvy_outsole.webp"]},
+  {cat:"hombre", code:"232619/BBK", name:"Contour Foam – Cozy Fit", desc:"Negro total", price:169, sizes:[46], imgs:["img/sk/232619_bbk_hero_lg.webp","img/sk/232619_bbk_profile_01.webp","img/sk/232619_bbk_profile_05.webp","img/sk/232619_bbk_outsole.webp"]},
+  {cat:"hombre", code:"232930/BBK", name:"Glide-Step Pro", desc:"Negro total", price:169, sizes:[46], imgs:["img/sk/232930_bbk_hero_lg.webp","img/sk/232930_bbk_profile_01.webp","img/sk/232930_bbk_profile_05.webp","img/sk/232930_bbk_outsole.webp"]},
+  {cat:"hombre", code:"232618/OLV", name:"Contour Foam – Cordelux", desc:"Verde oliva", price:169, sizes:[46], imgs:["img/sk/232618_olv_hero_lg.webp","img/sk/232618_olv_profile_01.webp","img/sk/232618_olv_profile_05.webp","img/sk/232618_olv_outsole.webp"]},
+  {cat:"mujer", code:"125925/NVBL", name:"", desc:"Azul marino y azul", price:null, sizes:[39.5], stock:false, imgs:["img/sk/125925_nvbl_hero_lg.webp","img/sk/125925_nvbl_profile_01.webp","img/sk/125925_nvbl_profile_05.webp","img/sk/125925_nvbl_outsole.webp"]},
+  {cat:"mujer", code:"150218/GYMT", name:"", desc:"Gris multicolor", price:null, sizes:[38.5], stock:false, imgs:["img/sk/150218_gymt_hero_lg.webp","img/sk/150218_gymt_profile_01.webp","img/sk/150218_gymt_profile_05.webp","img/sk/150218_gymt_outsole.webp"]},
+  {cat:"mujer", code:"150556/WGY", name:"", desc:"Blanco y gris", price:null, sizes:[38.5], stock:false, imgs:["img/sk/150556_wgy_hero_lg.webp","img/sk/150556_wgy_profile_01.webp"]},
+  {cat:"mujer", code:"177118/BLK", name:"", desc:"Negro", price:null, sizes:[36], stock:false, imgs:["img/sk/177118_blk_hero_lg.webp","img/sk/177118_blk_profile_01.webp","img/sk/177118_blk_profile_05.webp","img/sk/177118_blk_outsole.webp"]},
+  {cat:"mujer", code:"177209/OFWT", name:"", desc:"Blanco hueso", price:null, sizes:[40], stock:false, imgs:["img/sk/177209_ofwt_hero_lg.webp","img/sk/177209_ofwt_profile_01.webp","img/sk/177209_ofwt_profile_05.webp","img/sk/177209_ofwt_outsole.webp"]},
+  {cat:"hombre", code:"232618/BBK", name:"", desc:"Negro total", price:null, sizes:[46], stock:false, imgs:["img/sk/232618_bbk_hero_lg.webp","img/sk/232618_bbk_profile_01.webp","img/sk/232618_bbk_profile_05.webp","img/sk/232618_bbk_outsole.webp"]},
+  {cat:"hombre", code:"216705/BBK", name:"", desc:"Negro total", price:null, sizes:[42], stock:false, imgs:["img/sk/216705_bbk_hero_lg.webp","img/sk/216705_bbk_profile_01.webp","img/sk/216705_bbk_profile_05.webp","img/sk/216705_bbk_outsole.webp"]},
+  {cat:"hombre", code:"233023/BKCC", name:"", desc:"Negro y carbón", price:null, sizes:[41,42], stock:false, imgs:["img/sk/233023_bkcc_hero_lg.webp","img/sk/233023_bkcc_profile_01.webp","img/sk/233023_bkcc_profile_05.webp","img/sk/233023_bkcc_outsole.webp"]},
 ];
 /* ========================== */
+for (const k in CATS) CATS[k].sizes = [...new Set(PRODUCTS.filter(p => p.cat===k).flatMap(p => p.sizes))].sort((a,b) => a-b);
+const inStock = p => p.stock !== false;
+const priceOf = (p, s) => (s && p.prices?.[s]) || p.price;
 
 const $ = id => document.getElementById(id);
 const WA_ICON = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>`;
@@ -266,44 +404,103 @@ function markSize(){
 
 function renderGrid(dir){
   const c = CATS[state.cat];
-  const list = PRODUCTS.filter(p => p.cat===state.cat && (state.size===null || p.sizes.includes(state.size)));
+  const list = PRODUCTS.filter(p => p.cat===state.cat && (state.size===null || p.sizes.includes(state.size)))
+                       .sort((a, b) => inStock(b) - inStock(a));
   const t = $("title");
   t.textContent = c.label + (state.size ? ` · Talla ${state.size}` : "");
   t.style.setProperty("--from", `${dir * 20}px`);
   replay(t, "anim-title");
-  $("count").textContent = `${list.length} ${list.length===1?"modelo":"modelos"}`;
+  const n = list.filter(inStock).length;
+  $("count").textContent = `${n} ${n===1?"modelo":"modelos"}`;
 
   $("grid").innerHTML = list.length ? list.map((p, i) => {
-    const talla = state.size ? `talla ${state.size}` : "(¿qué tallas tienen?)";
-    const precio = p.price ? `Precio S/ ${p.price}.` : "¿Cuál es el precio?";
-    const msg = `Hola TODOVENDE 👋 Quiero el modelo ${p.code} (${p.desc}) – ${c.label}, ${talla}. ${precio}`;
-    return `<a class="card" style="--i:${i}" target="_blank" rel="noopener" href="${wa(msg)}">
-      <div class="pic">${p.badge?`<span class="badge">${p.badge}</span>`:""}
-        <div class="track">${p.imgs.map((src, k) => `<img src="${src}" alt="Zapatilla ${p.code} ${p.desc} – foto ${k+1}" loading="lazy">`).join("")}</div>
-        ${p.imgs.length > 1 ? `
-        <button class="nav prev" data-nav="-1" aria-label="Foto anterior">‹</button>
-        <button class="nav next" data-nav="1" aria-label="Foto siguiente">›</button>
-        <div class="dots">${p.imgs.map((_, k) => `<i class="${k?"":"on"}"></i>`).join("")}</div>` : ""}
-      </div>
+    const ok = inStock(p);
+    return `<div class="card${ok ? "" : " out"}" style="--i:${i}" role="button" tabindex="0" data-open="${p.code}">
+      ${gallery(p)}
       <div class="info">
-        <div><h3>${p.code}</h3><p>${p.desc}</p></div>
-        <div class="price">${p.price ? `S/ ${p.price}` : `<span class="ask-price">Consultar</span>`}${p.old?`<s>S/ ${p.old}</s>`:""}</div>
+        <div class="txt"><h3>${p.code}</h3>${p.name ? `<p class="model" title="${p.name}">${p.name}</p>` : ""}<p>${p.desc}</p></div>
+        <div class="price">${priceHTML(p, state.size)}</div>
       </div>
       <p class="tallas">Tallas: ${p.sizes.map(s => s===state.size ? `<b>${s}</b>` : s).join(" · ")}</p>
-      <div class="ask">${WA_ICON}${state.size ? `Pedir talla ${state.size}` : `<span>Pedir<span class="long"> por WhatsApp</span></span>`}</div>
-    </a>`;
+      <div class="ask">${ok ? (state.size ? `${WA_ICON}Pedir talla ${state.size}` : "Ver tallas") : "Ver detalles"}</div>
+    </div>`;
   }).join("") : `<p class="empty">Por ahora no tenemos modelos en talla ${state.size}.<br>
       <a target="_blank" rel="noopener" href="${wa(`Hola TODOVENDE, ¿tendrán zapatillas de ${c.label} en talla ${state.size}?`)}">Avísame cuando llegue</a></p>`;
   replay($("grid"), "anim");
   $("grid").querySelectorAll(".track").forEach(t => t.addEventListener("scroll", () => syncDots(t), { passive:true }));
 }
 
-// Galería de fotos dentro de cada tarjeta
+// Galería de fotos (tarjeta y ventana de detalle)
+function gallery(p){
+  const ok = inStock(p);
+  return `<div class="pic">${!ok ? `<span class="badge">Sin stock</span>` : p.badge ? `<span class="badge">${p.badge}</span>` : ""}
+    <div class="track">${p.imgs.map((src, k) => `<img src="${src}" alt="Zapatilla ${p.code} ${p.desc} – foto ${k+1}" loading="lazy">`).join("")}</div>
+    ${p.imgs.length > 1 ? `
+    <button class="nav prev" data-nav="-1" aria-label="Foto anterior">‹</button>
+    <button class="nav next" data-nav="1" aria-label="Foto siguiente">›</button>
+    <div class="dots">${p.imgs.map((_, k) => `<i class="${k?"":"on"}"></i>`).join("")}</div>` : ""}
+  </div>`;
+}
+function priceHTML(p, size){
+  if (!inStock(p)) return `<span class="ask-price">Sin stock</span>`;
+  const pr = priceOf(p, size);
+  if (!pr) return `<span class="ask-price">Consultar</span>`;
+  return `${p.prices && !size ? `<small>desde</small> ` : ""}S/ ${pr}${p.old ? `<s>S/ ${p.old}</s>` : ""}`;
+}
+
+// Ventana de detalle: todas las tallas del modelo + pedido por WhatsApp
+let cur = null, curSize = null;
+function openDetail(code){
+  cur = PRODUCTS.find(p => p.code === code);
+  curSize = cur.sizes.includes(state.size) ? state.size : (cur.sizes.length === 1 ? cur.sizes[0] : null);
+  const ok = inStock(cur);
+  $("dlgBody").innerHTML = `${gallery(cur)}
+    <div class="d-info">
+      <p class="d-cat">${CATS[cur.cat].label}${ok ? "" : " · Sin stock"}</p>
+      <h2>${cur.code}</h2>
+      ${cur.name ? `<p class="model">${cur.name}</p>` : ""}<p class="d-color">${cur.desc}</p>
+      <p class="d-price" id="dPrice"></p>
+      <p class="lbl d-lbl">${ok ? "Elige tu talla" : "Tallas de este modelo"}</p>
+      <div class="d-sizes">${cur.sizes.map(s => `<button class="sz" data-dsize="${s}">${s}</button>`).join("")}</div>
+      <a class="d-wa" id="dWa" target="_blank" rel="noopener"></a>
+    </div>`;
+  $("dlgBody").querySelectorAll(".track").forEach(t => t.addEventListener("scroll", () => syncDots(t), { passive:true }));
+  updateDetail();
+  $("dlg").showModal();
+}
+function updateDetail(){
+  const ok = inStock(cur), c = CATS[cur.cat];
+  $("dlgBody").querySelectorAll("[data-dsize]").forEach(b => b.classList.toggle("on", +b.dataset.dsize === curSize));
+  $("dPrice").innerHTML = priceHTML(cur, curSize);
+  const modelo = `${cur.code}${cur.name ? ` ${cur.name}` : ""} (${cur.desc})`;
+  const talla = curSize ? `talla ${curSize}` : "(¿qué tallas tienen?)";
+  const pr = priceOf(cur, curSize);
+  const msg = ok
+    ? `Hola TODOVENDE 👋 Quiero el modelo ${modelo} – ${c.label}, ${talla}. ${pr ? `Precio S/ ${pr}.` : "¿Cuál es el precio?"}`
+    : `Hola TODOVENDE 👋 ¿Cuándo vuelve el modelo ${modelo} – ${c.label}, ${talla}?`;
+  $("dWa").href = wa(msg);
+  $("dWa").className = "d-wa" + (ok ? "" : " out");
+  $("dWa").innerHTML = WA_ICON + (!ok ? "Avísame cuando vuelva" : curSize ? `Pedir talla ${curSize} por WhatsApp` : "Pedir por WhatsApp");
+}
+$("dlg").addEventListener("click", e => {
+  const b = e.target.closest("[data-dsize]");
+  if (b) { curSize = +b.dataset.dsize === curSize ? null : +b.dataset.dsize; updateDetail(); return; }
+  if (e.target === $("dlg") || e.target.closest("[data-close]")) $("dlg").close();
+});
+$("grid").addEventListener("click", e => {
+  if (e.target.closest("[data-nav]")) return;
+  const card = e.target.closest("[data-open]");
+  if (card) openDetail(card.dataset.open);
+});
+$("grid").addEventListener("keydown", e => {
+  const card = e.target.closest("[data-open]");
+  if (card && e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDetail(card.dataset.open); }
+});
 function syncDots(track){
   const k = Math.round(track.scrollLeft / track.clientWidth);
   track.parentElement.querySelectorAll(".dots i").forEach((d, j) => d.classList.toggle("on", j === k));
 }
-$("grid").addEventListener("click", e => {
+document.addEventListener("click", e => {
   const b = e.target.closest("[data-nav]");
   if (!b) return;
   e.preventDefault(); e.stopPropagation();          // no abrir WhatsApp al cambiar de foto
