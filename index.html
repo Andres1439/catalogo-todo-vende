@@ -86,6 +86,14 @@
   .card:hover .ask{background:var(--ink);color:var(--bg)}
   .ask svg{width:16px;height:16px}
   .card{cursor:pointer;min-width:0}
+  .search{flex:0 0 260px;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;transition:border-color .15s}
+  .search:focus-within{border-color:var(--ink)}
+  .search svg{width:17px;height:17px;flex:none;color:var(--soft)}
+  .search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:15px;color:var(--ink)}
+  .search input::placeholder{color:var(--soft)}
+  .search input::-webkit-search-cancel-button{display:none}
+  .search .clear{flex:none;width:24px;height:24px;border-radius:50%;background:var(--tile);font-size:11px;color:var(--soft)}
+  .empty button{text-decoration:underline;font-weight:500;color:var(--ink)}
   .card:focus-visible{outline:2px solid var(--ink);outline-offset:6px;border-radius:10px}
   dialog{border:0;padding:0;margin:auto;width:min(860px,calc(100% - 32px));max-height:calc(100% - 32px);border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 30px 80px #0004}
   dialog::backdrop{background:#0006;backdrop-filter:blur(3px)}
@@ -113,6 +121,12 @@
     .d-body .pic{aspect-ratio:4/3}
     .d-info h2{font-size:20px}
     .d-wa{position:sticky;bottom:0;box-shadow:0 -10px 20px var(--bg)}
+  }
+  @media (max-width:600px){
+    .sizerow{flex-wrap:wrap}
+    .slider{flex:1 1 100%}
+    .search{flex:1 1 100%;height:40px;order:-1}
+    .search input{font-size:16px}
   }
   @keyframes sheet{from{transform:translateY(100%)}to{transform:none}}
   .empty{grid-column:1/-1;text-align:center;padding:70px 0;color:var(--soft);line-height:1.6}
@@ -164,6 +178,11 @@
         <div class="sizes" id="sizes"></div>
         <button class="arr next hide" id="next" aria-label="Ver más tallas"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
       </div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Buscar código, modelo o color" autocomplete="off" enterkeyhint="search" aria-label="Buscar zapatillas">
+        <button type="button" class="clear" id="qClear" aria-label="Borrar búsqueda" hidden>✕</button>
+      </label>
     </div>
   </div>
 </div>
@@ -364,7 +383,10 @@ const $ = id => document.getElementById(id);
 const WA_ICON = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>`;
 const wa = text => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 
-let state = { cat:"mujer", size:null };
+let state = { cat:"mujer", size:null, q:"" };
+// Buscador: ignora mayúsculas y tildes; todas las palabras deben coincidir
+const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const matches = (p, q) => { const h = norm(`${p.code} ${p.name || ""} ${p.desc}`); return norm(q).split(/\s+/).filter(Boolean).every(w => h.includes(w)); };
 const KEYS = Object.keys(CATS);
 
 // Categorías: se crean una sola vez para que la "píldora" se deslice
@@ -395,14 +417,14 @@ function markSize(){
   document.querySelectorAll(".sz").forEach(b => b.classList.toggle("on", (b.dataset.size ? +b.dataset.size : null) === state.size));
 }
 
-function renderGrid(dir){
+function renderGrid(dir, quiet){
   const c = CATS[state.cat];
-  const list = PRODUCTS.filter(p => p.cat===state.cat && (state.size===null || p.sizes.includes(state.size)))
+  const list = PRODUCTS.filter(p => p.cat===state.cat && (state.size===null || p.sizes.includes(state.size)) && matches(p, state.q))
                        .sort((a, b) => inStock(b) - inStock(a));
   const t = $("title");
   t.textContent = c.label + (state.size ? ` · Talla ${state.size}` : "");
   t.style.setProperty("--from", `${dir * 20}px`);
-  replay(t, "anim-title");
+  if (!quiet) replay(t, "anim-title");
   const n = list.filter(inStock).length;
   $("count").textContent = `${n} ${n===1?"modelo":"modelos"}`;
 
@@ -417,11 +439,33 @@ function renderGrid(dir){
       <p class="tallas">Tallas: ${p.sizes.map(s => s===state.size ? `<b>${s}</b>` : s).join(" · ")}</p>
       <div class="ask">${ok ? (state.size ? `${WA_ICON}Pedir talla ${state.size}` : "Ver tallas") : "Ver detalles"}</div>
     </div>`;
-  }).join("") : `<p class="empty">Por ahora no tenemos modelos en talla ${state.size}.<br>
+  }).join("") : state.q ? emptySearch(c) : `<p class="empty">Por ahora no tenemos modelos en talla ${state.size}.<br>
       <a target="_blank" rel="noopener" href="${wa(`Hola TODOVENDE, ¿tendrán zapatillas de ${c.label} en talla ${state.size}?`)}">Avísame cuando llegue</a></p>`;
-  replay($("grid"), "anim");
+  if (quiet) $("grid").classList.remove("anim"); else replay($("grid"), "anim");
   $("grid").querySelectorAll(".track").forEach(t => t.addEventListener("scroll", () => syncDots(t), { passive:true }));
 }
+
+function emptySearch(c){
+  const esc = state.q.replace(/[<>&"]/g, "");
+  const tips = [];
+  if (state.size !== null && PRODUCTS.some(p => p.cat===state.cat && matches(p, state.q)))
+    tips.push(`<button data-size="">Ver en todas las tallas</button>`);
+  for (const k of KEYS) if (k !== state.cat) {
+    const n = PRODUCTS.filter(p => p.cat===k && matches(p, state.q)).length;
+    if (n) tips.push(`<button data-cat="${k}">Ver ${n} en ${CATS[k].label}</button>`);
+  }
+  return `<p class="empty">No encontramos “${esc}” en ${c.label}${state.size ? ` talla ${state.size}` : ""}.<br>
+    ${tips.length ? tips.join(" · ") : `<a target="_blank" rel="noopener" href="${wa(`Hola TODOVENDE, ¿tienen ${esc}?`)}">Pregúntanos por WhatsApp</a>`}</p>`;
+}
+$("q").addEventListener("input", () => {
+  state.q = $("q").value.trim();
+  $("qClear").hidden = !$("q").value;
+  renderGrid(0, true);
+});
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") $("q").blur(); });
+$("qClear").addEventListener("click", e => {
+  e.preventDefault(); $("q").value = ""; state.q = ""; $("qClear").hidden = true; renderGrid(0, true); $("q").focus();
+});
 
 // Galería de fotos (tarjeta y ventana de detalle)
 function gallery(p){
@@ -521,12 +565,12 @@ document.addEventListener("click", e => {
   if (b.dataset.cat) {
     if (b.dataset.cat === state.cat) return;
     const dir = Math.sign(KEYS.indexOf(b.dataset.cat) - KEYS.indexOf(state.cat));
-    state = { cat:b.dataset.cat, size:null };
+    state = { ...state, cat:b.dataset.cat, size:null };
     renderCats(); renderSizes(dir); renderGrid(dir);
   } else {
     state.size = b.dataset.size ? +b.dataset.size : null;
     markSize(); renderGrid(0);
-    b.scrollIntoView({ behavior:"smooth", inline:"center", block:"nearest" });
+    if (b.closest(".sizes")) b.scrollIntoView({ behavior:"smooth", inline:"center", block:"nearest" });
   }
 });
 
