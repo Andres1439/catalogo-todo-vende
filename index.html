@@ -86,6 +86,65 @@
   .card:hover .ask{background:var(--ink);color:var(--bg)}
   .ask svg{width:16px;height:16px}
   .card{cursor:pointer;min-width:0}
+  body.lock{overflow:hidden}
+  .logo{text-align:left;cursor:pointer}
+
+  /* CARÁTULA */
+  .cover{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:hidden;transition:transform .7s cubic-bezier(.7,0,.2,1),visibility 0s}
+  .cover.gone{transform:translateY(-100%);visibility:hidden;transition:transform .7s cubic-bezier(.7,0,.2,1),visibility 0s .7s}
+  .cv-track{display:flex;width:200%;height:100%;transition:transform .55s cubic-bezier(.65,0,.25,1)}
+  .cover.step2 .cv-track{transform:translateX(-50%)}
+  .cv-step{width:50%;height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:40px 20px;position:relative}
+  .cv-logo{font-weight:600;letter-spacing:.3em;font-size:22px;text-align:center}
+  .cv-logo small{display:block;font-size:11px;font-weight:400;letter-spacing:.25em;color:var(--soft);margin-top:4px}
+  .cover h1{font-weight:500;font-size:clamp(24px,4vw,34px);letter-spacing:-.01em;text-align:center}
+  .cv-cats{display:grid;grid-template-columns:repeat(3,minmax(0,250px));gap:16px;width:100%;justify-content:center}
+  .cv-cat{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .25s,border-color .2s,box-shadow .25s;animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+  .cv-cat:nth-child(2){animation-delay:.08s} .cv-cat:nth-child(3){animation-delay:.16s}
+  .cv-cat:hover{transform:translateY(-4px);border-color:var(--ink);box-shadow:0 14px 30px #0001}
+  .cv-pic{aspect-ratio:1;display:grid;place-items:center;background:#fff;border-bottom:1px solid var(--line)}
+  .cv-pic img{width:86%;height:86%;object-fit:contain;transition:transform .4s}
+  .cv-cat:hover .cv-pic img{transform:scale(1.06) rotate(-3deg)}
+  .cv-txt{padding:14px 16px 2px;display:flex;flex-direction:column}
+  .cv-txt b{font-weight:500;font-size:19px}
+  .cv-txt small{color:var(--soft);font-size:13px;margin-top:2px}
+  .cv-go{align-self:flex-end;margin:-26px 14px 14px 0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:18px}
+  .cv-skip{font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+  .cv-skip:hover{color:var(--ink)}
+  .cv-back{position:absolute;top:20px;left:20px;font-size:15px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:#fff}
+  .cv-kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-bottom:-14px}
+  .cv-sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;width:min(560px,100%)}
+  .cv-sz{height:64px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:19px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .15s}
+  .cv-sz small{font-size:11px;font-weight:400;color:var(--soft)}
+  .cv-sz:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+  .cv-sz:hover small{color:#fff9}
+  .cover.step2 .cv-sz{animation:rise .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.25s + var(--i) * 25ms)}
+  @media (max-width:700px){
+    .cv-step{justify-content:safe center;padding:56px 16px 28px;gap:18px}
+    .cv-cats{grid-template-columns:1fr;gap:10px}
+    .cv-cat{flex-direction:row;align-items:center}
+    .cv-pic{width:110px;flex:none;border-bottom:0;border-right:1px solid var(--line)}
+    .cv-txt{flex:1;padding:0 12px}
+    .cv-go{margin:0 14px 0 0;flex:none;align-self:center}
+    .cv-sizes{grid-template-columns:repeat(4,1fr);gap:8px}
+    .cv-sz{height:58px;font-size:17px}
+    .cv-back{top:12px;left:12px}
+  }
+
+  /* SIMILARES */
+  .d-sim{padding:0 24px 24px}
+  .d-sim:empty{display:none}
+  .d-simt{font-weight:500;font-size:16px;margin-bottom:12px;padding-top:20px;border-top:1px solid var(--line)}
+  .d-simt span{color:var(--soft);font-weight:400}
+  .d-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
+  .mini{flex:0 0 150px;text-align:left;scroll-snap-align:start;display:flex;flex-direction:column;gap:2px;font-size:13px}
+  .mini-pic{aspect-ratio:1;background:#fff;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;margin-bottom:6px;transition:border-color .2s}
+  .mini:hover .mini-pic{border-color:var(--ink)}
+  .mini-pic img{width:88%;height:88%;object-fit:contain}
+  .mini b{font-weight:500}
+  .mini-n{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-p small{font-size:11px;color:var(--soft)}
+  @media (max-width:700px){ .d-sim{padding:0 16px 20px} .mini{flex-basis:130px} }
   .search{flex:0 0 260px;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;transition:border-color .15s}
   .search:focus-within{border-color:var(--ink)}
   .search svg{width:17px;height:17px;flex:none;color:var(--soft)}
@@ -98,7 +157,7 @@
   dialog{border:0;padding:0;margin:auto;width:min(860px,calc(100% - 32px));max-height:calc(100% - 32px);border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 30px 80px #0004}
   dialog::backdrop{background:#0006;backdrop-filter:blur(3px)}
   dialog[open]{animation:rise .35s cubic-bezier(.2,.7,.2,1)}
-  .d-close{position:absolute;top:12px;right:12px;z-index:3;width:36px;height:36px;border-radius:50%;background:var(--bg);border:1px solid var(--line);font-size:15px}
+  .d-close{position:sticky;top:12px;display:flex;align-items:center;justify-content:center;margin:12px 12px -48px auto;z-index:3;width:36px;height:36px;border-radius:50%;background:var(--bg);border:1px solid var(--line);font-size:15px}
   .d-body{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;padding:24px}
   .d-body .pic{border-radius:14px}
   .d-body .nav{opacity:1;display:grid}
@@ -162,12 +221,30 @@
   }
 </style>
 </head>
-<body>
+<body class="lock">
+
+<section class="cover" id="cover" aria-label="Bienvenida">
+  <div class="cv-track">
+    <div class="cv-step" id="cvStep1">
+      <div class="cv-logo">TODOVENDE<small>Zapatillas</small></div>
+      <h1>¿Para quién buscas?</h1>
+      <div class="cv-cats" id="cvCats"></div>
+      <button class="cv-skip" data-cvskip>Ver todo el catálogo</button>
+    </div>
+    <div class="cv-step" id="cvStep2">
+      <button class="cv-back" id="cvBack">‹ Volver</button>
+      <p class="cv-kicker" id="cvKicker"></p>
+      <h1>Elige tu talla</h1>
+      <div class="cv-sizes" id="cvSizes"></div>
+      <button class="cv-skip" data-cvsize="">Ver todas las tallas</button>
+    </div>
+  </div>
+</section>
 
 <div class="picker">
   <div class="wrap">
     <div class="top">
-      <div class="logo">TODOVENDE<small>Zapatillas</small></div>
+      <button class="logo" id="logo" aria-label="Volver al inicio">TODOVENDE<small>Zapatillas</small></button>
       <div class="seg" id="cats"></div>
       <div class="perks"><span>Envíos a todo el Perú</span><span>Contra entrega en Lima</span></div>
     </div>
@@ -195,17 +272,19 @@
 <dialog id="dlg" aria-label="Detalle del modelo">
   <button class="d-close" data-close aria-label="Cerrar">✕</button>
   <div id="dlgBody" class="d-body"></div>
+  <div id="dSim" class="d-sim"></div>
 </dialog>
 
 
 
 <script>
 /* ===== CONFIGURA AQUÍ ===== */
-const WHATSAPP = "51943632124"; // tu número con código de país, sin + ni espacios
+const WHATSAPP = "51923372044"; // tu número con código de país, sin + ni espacios
 
 const CATS = {
-  mujer:  { label:"Mujer" },
-  hombre: { label:"Hombre" }
+  hombre: { label:"Hombre", cover:"Hombres", img:"img/sk/233047_bkw_hero_lg.webp" },
+  mujer:  { label:"Mujer",  cover:"Mujeres", img:"img/sk/125884_bkmt_hero_lg.webp" },
+  ninos:  { label:"Niños",  cover:"Niños",   img:"img/sk/404206l_nvy_hero_lg.webp" }
 }; // las tallas de cada categoría se calculan solas a partir de los productos
 
 // Productos según la hoja "Catalogo" (Google Sheets). name = modelo, desc = color.
@@ -373,6 +452,11 @@ const PRODUCTS = [
   {cat:"hombre", code:"232618/BBK", name:"", desc:"Negro total", price:null, sizes:[46], stock:false, imgs:["img/sk/232618_bbk_hero_lg.webp","img/sk/232618_bbk_profile_01.webp","img/sk/232618_bbk_profile_05.webp","img/sk/232618_bbk_outsole.webp"]},
   {cat:"hombre", code:"216705/BBK", name:"", desc:"Negro total", price:null, sizes:[42], stock:false, imgs:["img/sk/216705_bbk_hero_lg.webp","img/sk/216705_bbk_profile_01.webp","img/sk/216705_bbk_profile_05.webp","img/sk/216705_bbk_outsole.webp"]},
   {cat:"hombre", code:"233023/BKCC", name:"", desc:"Negro y carbón", price:null, sizes:[41,42], stock:false, imgs:["img/sk/233023_bkcc_hero_lg.webp","img/sk/233023_bkcc_profile_01.webp","img/sk/233023_bkcc_profile_05.webp","img/sk/233023_bkcc_outsole.webp"]},
+  {cat:"ninos", code:"304104L/BLU", name:"Contour Foam – Gentle Bloom", desc:"Azul", price:159, sizes:[32,34], imgs:["img/sk/304104l_blu_hero_lg.webp","img/sk/304104l_blu_profile_01.webp","img/sk/304104l_blu_profile_05.webp","img/sk/304104l_blu_outsole.webp"]},
+  {cat:"ninos", code:"403905L/BLK", name:"Bounder – Quantarun", desc:"Negro", price:119, sizes:[34], imgs:["img/sk/403905l_blk_hero_lg.webp","img/sk/403905l_blk_profile_01.webp","img/sk/403905l_blk_profile_05.webp","img/sk/403905l_blk_outsole.webp"]},
+  {cat:"ninos", code:"418070L/BKCC", name:"Court Tech", desc:"Negro y carbón", price:139, sizes:[35], imgs:["img/sk/418070l_bkcc_hero_lg.webp","img/sk/418070l_bkcc_profile_01.webp","img/sk/418070l_bkcc_profile_05.webp","img/sk/418070l_bkcc_outsole.webp"]},
+  {cat:"ninos", code:"400141L/BBLM", name:"S Lights Flex-Glow Ultra – Prism Pacer", desc:"Negro, azul y lima", price:159, sizes:[35.5], imgs:["img/sk/400141l_bblm_hero_lg.webp","img/sk/400141l_bblm_profile_01.webp","img/sk/400141l_bblm_profile_05.webp","img/sk/400141l_bblm_outsole.webp"]},
+  {cat:"ninos", code:"404206L/NVY", name:"Max Cushioning Glide-Step", desc:"Azul marino", price:169, sizes:[36,37], imgs:["img/sk/404206l_nvy_hero_lg.webp","img/sk/404206l_nvy_profile_01.webp","img/sk/404206l_nvy_profile_05.webp","img/sk/404206l_nvy_outsole.webp"]},
 ];
 /* ========================== */
 for (const k in CATS) CATS[k].sizes = [...new Set(PRODUCTS.filter(p => p.cat===k).flatMap(p => p.sizes))].sort((a,b) => a-b);
@@ -383,7 +467,7 @@ const $ = id => document.getElementById(id);
 const WA_ICON = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>`;
 const wa = text => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 
-let state = { cat:"mujer", size:null, q:"" };
+let state = { cat:"hombre", size:null, q:"" };
 // Buscador: ignora mayúsculas y tildes; todas las palabras deben coincidir
 const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const matches = (p, q) => { const h = norm(`${p.code} ${p.name || ""} ${p.desc}`); return norm(q).split(/\s+/).filter(Boolean).every(w => h.includes(w)); };
@@ -487,9 +571,9 @@ function priceHTML(p, size){
 
 // Ventana de detalle: todas las tallas del modelo + pedido por WhatsApp
 let cur = null, curSize = null;
-function openDetail(code){
+function openDetail(code, size = state.size){
   cur = PRODUCTS.find(p => p.code === code);
-  curSize = cur.sizes.includes(state.size) ? state.size : (cur.sizes.length === 1 ? cur.sizes[0] : null);
+  curSize = cur.sizes.includes(size) ? size : (cur.sizes.length === 1 ? cur.sizes[0] : null);
   const ok = inStock(cur);
   $("dlgBody").innerHTML = `${gallery(cur)}
     <div class="d-info">
@@ -503,7 +587,29 @@ function openDetail(code){
     </div>`;
   $("dlgBody").querySelectorAll(".track").forEach(t => t.addEventListener("scroll", () => syncDots(t), { passive:true }));
   updateDetail();
-  $("dlg").showModal();
+  if (!$("dlg").open) $("dlg").showModal();
+  $("dlg").scrollTop = 0;
+}
+
+// "También te podría gustar": mismo género, con stock y en la talla elegida
+function similares(){
+  const fam = n => (n || "").split(" – ")[0];
+  const sizes = curSize ? [curSize] : cur.sizes;
+  return PRODUCTS
+    .filter(p => p !== cur && p.cat === cur.cat && inStock(p) && p.sizes.some(s => sizes.includes(s)))
+    .map(p => ({ p, score: (fam(p.name) === fam(cur.name) ? 0 : 1000) + Math.abs((p.price || 0) - (cur.price || 0)) }))
+    .sort((a, b) => a.score - b.score).slice(0, 10).map(x => x.p);
+}
+function renderSim(){
+  const list = similares();
+  $("dSim").innerHTML = list.length ? `
+    <p class="d-simt">También te podría gustar <span>${curSize ? `· Talla ${curSize}` : `· ${CATS[cur.cat].label}`}</span></p>
+    <div class="d-row">${list.map(p => `
+      <button class="mini" data-sim="${p.code}">
+        <span class="mini-pic"><img src="${p.imgs[0]}" alt="" loading="lazy"></span>
+        <b>${p.code}</b><span class="mini-n">${p.name || p.desc}</span>
+        <span class="mini-p">${priceHTML(p, curSize)}</span>
+      </button>`).join("")}</div>` : "";
 }
 function updateDetail(){
   const ok = inStock(cur), c = CATS[cur.cat];
@@ -518,10 +624,13 @@ function updateDetail(){
   $("dWa").href = wa(msg);
   $("dWa").className = "d-wa" + (ok ? "" : " out");
   $("dWa").innerHTML = WA_ICON + (!ok ? "Avísame cuando vuelva" : curSize ? `Pedir talla ${curSize} por WhatsApp` : "Pedir por WhatsApp");
+  renderSim();
 }
 $("dlg").addEventListener("click", e => {
   const b = e.target.closest("[data-dsize]");
   if (b) { curSize = +b.dataset.dsize === curSize ? null : +b.dataset.dsize; updateDetail(); return; }
+  const m = e.target.closest("[data-sim]");
+  if (m) { openDetail(m.dataset.sim, curSize); return; }
   if (e.target === $("dlg") || e.target.closest("[data-close]")) $("dlg").close();
 });
 $("grid").addEventListener("click", e => {
@@ -573,6 +682,47 @@ document.addEventListener("click", e => {
     if (b.closest(".sizes")) b.scrollIntoView({ behavior:"smooth", inline:"center", block:"nearest" });
   }
 });
+
+// Carátula de inicio: elegir para quién y luego la talla
+$("cvCats").innerHTML = KEYS.map(k => {
+  const n = PRODUCTS.filter(p => p.cat===k && inStock(p)).length;
+  return `<button class="cv-cat" data-cvcat="${k}">
+    <span class="cv-pic"><img src="${CATS[k].img}" alt=""></span>
+    <span class="cv-txt"><b>${CATS[k].cover}</b><small>${n} ${n===1?"modelo":"modelos"}</small></span>
+    <span class="cv-go">›</span></button>`;
+}).join("");
+let cvCat = null;
+function enterCatalog(cat, size){
+  const dir = Math.sign(KEYS.indexOf(cat) - KEYS.indexOf(state.cat)) || 1;
+  state = { ...state, cat, size };
+  renderCats(); renderSizes(dir); renderGrid(dir);
+  scrollTo(0, 0);
+  $("cover").classList.add("gone");
+  document.body.classList.remove("lock");
+  const on = document.querySelector(".sizes .sz.on");
+  if (on) setTimeout(() => $("sizes").scrollTo({ left: on.offsetLeft - $("sizes").clientWidth / 2 + on.clientWidth / 2, behavior:"smooth" }), 450);
+}
+$("cover").addEventListener("click", e => {
+  const c = e.target.closest("[data-cvcat]");
+  if (c) {
+    cvCat = c.dataset.cvcat;
+    $("cvKicker").textContent = CATS[cvCat].cover;
+    $("cvSizes").innerHTML = CATS[cvCat].sizes.map((s, i) => {
+      const n = PRODUCTS.filter(p => p.cat===cvCat && inStock(p) && p.sizes.includes(s)).length;
+      return `<button class="cv-sz" data-cvsize="${s}" style="--i:${i}">${s}<small>${n} ${n===1?"modelo":"modelos"}</small></button>`;
+    }).join("");
+    $("cover").classList.add("step2");
+    return;
+  }
+  const z = e.target.closest("[data-cvsize]");
+  if (z) return enterCatalog(cvCat, z.dataset.cvsize ? +z.dataset.cvsize : null);
+  if (e.target.closest("[data-cvskip]")) return enterCatalog(state.cat, null);
+});
+$("cvBack").onclick = () => $("cover").classList.remove("step2");
+$("logo").onclick = () => {
+  $("cover").classList.remove("step2", "gone");
+  document.body.classList.add("lock");
+};
 
 renderCats(); renderSizes(1); renderGrid(0);
 </script>
