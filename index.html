@@ -137,14 +137,14 @@
   .d-simt{font-weight:500;font-size:16px;margin-bottom:12px;padding-top:20px;border-top:1px solid var(--line)}
   .d-simt span{color:var(--soft);font-weight:400}
   .d-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
-  .mini{flex:0 0 150px;text-align:left;scroll-snap-align:start;display:flex;flex-direction:column;gap:2px;font-size:13px}
-  .mini-pic{aspect-ratio:1;background:#fff;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;margin-bottom:6px;transition:border-color .2s}
+  .mini{flex:0 0 150px;width:150px;min-width:0;text-align:left;scroll-snap-align:start;display:flex;flex-direction:column;gap:2px;font-size:13px}
+  .mini-pic{display:block;position:relative;width:100%;aspect-ratio:1;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:6px;transition:border-color .2s}
   .mini:hover .mini-pic{border-color:var(--ink)}
-  .mini-pic img{width:88%;height:88%;object-fit:contain}
+  .mini-pic img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
   .mini b{font-weight:500}
   .mini-n{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mini-p small{font-size:11px;color:var(--soft)}
-  @media (max-width:700px){ .d-sim{padding:0 16px 20px} .mini{flex-basis:130px} }
+  @media (max-width:700px){ .d-sim{padding:0 16px 20px} .mini{flex-basis:130px;width:130px} dialog .d-close{margin:26px 26px -62px auto;background:#fffe} }
   .search{flex:0 0 260px;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;transition:border-color .15s}
   .search:focus-within{border-color:var(--ink)}
   .search svg{width:17px;height:17px;flex:none;color:var(--soft)}
