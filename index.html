@@ -710,10 +710,9 @@ document.addEventListener("click", e => {
 
 // Carátula de inicio: elegir para quién y luego la talla
 $("cvCats").innerHTML = KEYS.map(k => {
-  const n = PRODUCTS.filter(p => p.cat===k && inStock(p)).length;
   return `<button class="cv-cat" data-cvcat="${k}">
     <span class="cv-pic"><img src="${CATS[k].img}" alt=""></span>
-    <span class="cv-txt"><b>${CATS[k].cover}</b><small>${n} ${n===1?"modelo":"modelos"}</small></span>
+    <span class="cv-txt"><b>${CATS[k].cover}</b></span>
     <span class="cv-go">›</span></button>`;
 }).join("");
 let cvCat = null;
