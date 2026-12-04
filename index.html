@@ -303,10 +303,14 @@
 /* ===== CONFIGURA AQUÍ ===== */
 const WHATSAPP = "51923372044"; // tu número con código de país, sin + ni espacios
 
+// cm: largo del pie en centímetros para cada talla (columna TALLA CM de la hoja)
 const CATS = {
-  hombre: { label:"Hombre", cover:"Hombres", img:"img/sk/233047_bkw_hero_lg.webp" },
-  mujer:  { label:"Mujer",  cover:"Mujeres", img:"img/sk/125884_bkmt_hero_lg.webp" },
-  ninos:  { label:"Niños",  cover:"Niños",   img:"img/sk/404206l_nvy_hero_lg.webp" }
+  hombre: { label:"Hombre", cover:"Hombres", img:"img/sk/233047_bkw_hero_lg.webp",
+            cm:{39:24.5,39.5:25,40:25.5,41:26,41.5:26.5,42:27,42.5:27.5,43:28,44:28.5,45:29,45.5:29.5,46:30} },
+  mujer:  { label:"Mujer",  cover:"Mujeres", img:"img/sk/303855l_lav_hero_lg.webp",
+            cm:{35:22,35.5:22.5,36:23,36.5:23.5,37:24,37.5:24.5,38:25,38.5:25.5,39:26,39.5:26.5,40:27} },
+  ninos:  { label:"Niños",  cover:"Niños",   img:"img/sk/400141l_bblm_hero_lg.webp",
+            cm:{32:20,34:21.5,35:22,35.5:22.5,36:23,37:24} }
 }; // las tallas de cada categoría se calculan solas a partir de los productos
 
 // Productos según la hoja "Catalogo" (Google Sheets). name = modelo, desc = color.
@@ -728,10 +732,10 @@ $("cover").addEventListener("click", e => {
   if (c) {
     cvCat = c.dataset.cvcat;
     $("cvKicker").textContent = CATS[cvCat].cover;
-    $("cvSizes").innerHTML = CATS[cvCat].sizes.map((s, i) => {
-      const n = PRODUCTS.filter(p => p.cat===cvCat && inStock(p) && p.sizes.includes(s)).length;
-      return `<button class="cv-sz" data-cvsize="${s}" style="--i:${i}">${s}<small>${n} ${n===1?"modelo":"modelos"}</small></button>`;
-    }).join("");
+    const cm = CATS[cvCat].cm || {};
+    $("cvSizes").innerHTML = CATS[cvCat].sizes.map((s, i) =>
+      `<button class="cv-sz" data-cvsize="${s}" style="--i:${i}">${s}${cm[s] ? `<small>${String(cm[s]).replace(".", ",")} cm</small>` : ""}</button>`
+    ).join("");
     $("cover").classList.add("step2");
     return;
   }
