@@ -219,6 +219,28 @@
     .price s{display:inline;margin-left:6px}
     .ask{font-size:13px;padding:9px}
   }
+  .d-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .d-head .d-price{margin:0;white-space:nowrap}
+  .d-info .model{margin-top:2px}
+  /* Detalle compacto en celular: deja ver "También te podría gustar" */
+  .d-close:focus:not(:focus-visible){outline:none}
+  @media (max-width:700px){
+    .d-body{gap:10px;padding:12px 14px 14px}
+    .d-body .pic{aspect-ratio:16/10}
+    dialog .d-close{margin:20px 22px -56px auto;width:32px;height:32px}
+    .d-info{padding-top:0;gap:1px}
+    .d-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+    .d-info h2{font-size:18px;margin-top:2px}
+    .d-info .model,.d-color{font-size:13px}
+    .d-price{font-size:18px;margin:0;white-space:nowrap}
+    .d-lbl{margin-top:10px}
+    .d-sizes{gap:6px;margin:6px 0 12px}
+    .d-sizes .sz{height:38px;min-width:44px}
+    .d-wa{padding:12px;font-size:14px}
+    .d-sim{padding:0 14px 16px}
+    .d-simt{padding-top:12px;margin-bottom:8px;font-size:15px}
+    .mini{flex-basis:112px;width:112px;font-size:12px}
+  }
 </style>
 </head>
 <body class="lock">
@@ -578,9 +600,8 @@ function openDetail(code, size = state.size){
   $("dlgBody").innerHTML = `${gallery(cur)}
     <div class="d-info">
       <p class="d-cat">${CATS[cur.cat].label}${ok ? "" : " · Sin stock"}</p>
-      <h2>${cur.code}</h2>
+      <div class="d-head"><h2>${cur.code}</h2><p class="d-price" id="dPrice"></p></div>
       ${cur.name ? `<p class="model">${cur.name}</p>` : ""}<p class="d-color">${cur.desc}</p>
-      <p class="d-price" id="dPrice"></p>
       <p class="lbl d-lbl">${ok ? "Elige tu talla" : "Tallas de este modelo"}</p>
       <div class="d-sizes">${cur.sizes.map(s => `<button class="sz" data-dsize="${s}">${s}</button>`).join("")}</div>
       <a class="d-wa" id="dWa" target="_blank" rel="noopener"></a>
