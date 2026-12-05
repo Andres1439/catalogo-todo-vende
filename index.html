@@ -86,6 +86,9 @@
   .card:hover .ask{background:var(--ink);color:var(--bg)}
   .ask svg{width:16px;height:16px}
   .card{cursor:pointer;min-width:0}
+  .tallas s{color:#b9b8b3}
+  .sz.agotada{color:#b9b8b3;text-decoration:line-through;border-style:dashed}
+  .sz.agotada.on{background:var(--tile);color:var(--soft);border-color:var(--soft)}
   body.lock{overflow:hidden}
   .logo{text-align:left;cursor:pointer}
 
@@ -315,11 +318,11 @@ const CATS = {
 
 // Productos según la hoja "Catalogo" (Google Sheets). name = modelo, desc = color.
 // prices:{talla:precio} solo cuando el precio cambia según la talla.
-// stock:false = se muestra como "Sin stock" (al final de la lista).
+// stock:false = todo el modelo "Sin stock" (al final de la lista). out:[37] = solo esas tallas sin stock.
 // imgs: fotos del modelo (la primera es la principal). Oficiales en img/sk/, del Canva en img/.
 const PRODUCTS = [
   {cat:"mujer", code:"117391/BBK", name:"Bobs B Flex Hi – Linear Force", desc:"Negro total", price:149, sizes:[35], imgs:["img/sk/117391_bbk_hero_lg.webp","img/sk/117391_bbk_profile_01.webp","img/sk/117391_bbk_profile_05.webp","img/sk/117391_bbk_outsole.webp"]},
-  {cat:"mujer", code:"125884/BKMT", name:"Go Walk Max Cushioning Hyper Burst – Nathalie", desc:"Negro multicolor", price:159, sizes:[35,36,38,38.5], imgs:["img/sk/125884_bkmt_hero_lg.webp","img/sk/125884_bkmt_profile_01.webp","img/sk/125884_bkmt_profile_05.webp","img/sk/125884_bkmt_outsole.webp"]},
+  {cat:"mujer", code:"125884/BKMT", name:"Go Walk Max Cushioning Hyper Burst – Nathalie", desc:"Negro multicolor", price:159, sizes:[35,36,37,38,38.5], out:[37], imgs:["img/sk/125884_bkmt_hero_lg.webp","img/sk/125884_bkmt_profile_01.webp","img/sk/125884_bkmt_profile_05.webp","img/sk/125884_bkmt_outsole.webp"]},
   {cat:"mujer", code:"128619/NVLV", name:"Go Run Consistent 2.0 – Captiva", desc:"Azul marino y lavanda", price:159, sizes:[35], imgs:["img/sk/128619_nvlv_hero_lg.webp","img/sk/128619_nvlv_profile_01.webp","img/sk/128619_nvlv_profile_05.webp","img/sk/128619_nvlv_outsole.webp"]},
   {cat:"mujer", code:"128619/WLB", name:"Go Run Consistent 2.0 – Captiva", desc:"Blanco y celeste", price:159, sizes:[35,39], imgs:["img/sk/128619_wlb_hero_lg.webp","img/sk/128619_wlb_profile_01.webp","img/sk/128619_wlb_profile_05.webp","img/sk/128619_wlb_outsole.webp"]},
   {cat:"mujer", code:"129826/LTGY", name:"Glide-Step Vortex – Avalin", desc:"Gris claro", price:159, sizes:[35,35.5,39,39.5], imgs:["img/sk/129826_ltgy_hero_lg.webp","img/sk/129826_ltgy_profile_01.webp","img/sk/129826_ltgy_profile_05.webp","img/sk/129826_ltgy_outsole.webp"]},
@@ -487,6 +490,7 @@ const PRODUCTS = [
 /* ========================== */
 for (const k in CATS) CATS[k].sizes = [...new Set(PRODUCTS.filter(p => p.cat===k).flatMap(p => p.sizes))].sort((a,b) => a-b);
 const inStock = p => p.stock !== false;
+const okAt = (p, s) => inStock(p) && !(s != null && p.out?.includes(s));   // hay stock en esa talla
 const priceOf = (p, s) => (s && p.prices?.[s]) || p.price;
 
 const $ = id => document.getElementById(id);
@@ -530,23 +534,23 @@ function markSize(){
 function renderGrid(dir, quiet){
   const c = CATS[state.cat];
   const list = PRODUCTS.filter(p => p.cat===state.cat && (state.size===null || p.sizes.includes(state.size)) && matches(p, state.q))
-                       .sort((a, b) => inStock(b) - inStock(a));
+                       .sort((a, b) => okAt(b, state.size) - okAt(a, state.size));
   const t = $("title");
   t.textContent = c.label + (state.size ? ` · Talla ${state.size}` : "");
   t.style.setProperty("--from", `${dir * 20}px`);
   if (!quiet) replay(t, "anim-title");
-  const n = list.filter(inStock).length;
+  const n = list.filter(p => okAt(p, state.size)).length;
   $("count").textContent = `${n} ${n===1?"modelo":"modelos"}`;
 
   $("grid").innerHTML = list.length ? list.map((p, i) => {
-    const ok = inStock(p);
+    const ok = okAt(p, state.size);
     return `<div class="card${ok ? "" : " out"}" style="--i:${i}" role="button" tabindex="0" data-open="${p.code}">
-      ${gallery(p)}
+      ${gallery(p, state.size)}
       <div class="info">
         <div class="txt"><h3>${p.code}</h3>${p.name ? `<p class="model" title="${p.name}">${p.name}</p>` : ""}<p>${p.desc}</p></div>
         <div class="price">${priceHTML(p, state.size)}</div>
       </div>
-      <p class="tallas">Tallas: ${p.sizes.map(s => s===state.size ? `<b>${s}</b>` : s).join(" · ")}</p>
+      <p class="tallas">Tallas: ${p.sizes.map(s => p.out?.includes(s) ? `<s title="Sin stock">${s}</s>` : s===state.size ? `<b>${s}</b>` : s).join(" · ")}</p>
       <div class="ask">${ok ? (state.size ? `${WA_ICON}Pedir talla ${state.size}` : "Ver tallas") : "Ver detalles"}</div>
     </div>`;
   }).join("") : state.q ? emptySearch(c) : `<p class="empty">Por ahora no tenemos modelos en talla ${state.size}.<br>
@@ -578,9 +582,9 @@ $("qClear").addEventListener("click", e => {
 });
 
 // Galería de fotos (tarjeta y ventana de detalle)
-function gallery(p){
-  const ok = inStock(p);
-  return `<div class="pic">${!ok ? `<span class="badge">Sin stock</span>` : p.badge ? `<span class="badge">${p.badge}</span>` : ""}
+function gallery(p, size){
+  const ok = okAt(p, size);
+  return `<div class="pic">${!ok ? `<span class="badge">${inStock(p) ? `Sin stock en ${size}` : "Sin stock"}</span>` : p.badge ? `<span class="badge">${p.badge}</span>` : ""}
     <div class="track">${p.imgs.map((src, k) => `<img src="${src}" alt="Zapatilla ${p.code} ${p.desc} – foto ${k+1}" loading="lazy">`).join("")}</div>
     ${p.imgs.length > 1 ? `
     <button class="nav prev" data-nav="-1" aria-label="Foto anterior">‹</button>
@@ -589,7 +593,7 @@ function gallery(p){
   </div>`;
 }
 function priceHTML(p, size){
-  if (!inStock(p)) return `<span class="ask-price">Sin stock</span>`;
+  if (!okAt(p, size)) return `<span class="ask-price">Sin stock</span>`;
   const pr = priceOf(p, size);
   if (!pr) return `<span class="ask-price">Consultar</span>`;
   return `${p.prices && !size ? `<small>desde</small> ` : ""}S/ ${pr}${p.old ? `<s>S/ ${p.old}</s>` : ""}`;
@@ -607,7 +611,7 @@ function openDetail(code, size = state.size){
       <div class="d-head"><h2>${cur.code}</h2><p class="d-price" id="dPrice"></p></div>
       ${cur.name ? `<p class="model">${cur.name}</p>` : ""}<p class="d-color">${cur.desc}</p>
       <p class="lbl d-lbl">${ok ? "Elige tu talla" : "Tallas de este modelo"}</p>
-      <div class="d-sizes">${cur.sizes.map(s => `<button class="sz" data-dsize="${s}">${s}</button>`).join("")}</div>
+      <div class="d-sizes">${cur.sizes.map(s => `<button class="sz${cur.out?.includes(s) ? " agotada" : ""}" data-dsize="${s}"${cur.out?.includes(s) ? ' title="Sin stock"' : ""}>${s}</button>`).join("")}</div>
       <a class="d-wa" id="dWa" target="_blank" rel="noopener"></a>
     </div>`;
   $("dlgBody").querySelectorAll(".track").forEach(t => t.addEventListener("scroll", () => syncDots(t), { passive:true }));
@@ -621,7 +625,7 @@ function similares(){
   const fam = n => (n || "").split(" – ")[0];
   const sizes = curSize ? [curSize] : cur.sizes;
   return PRODUCTS
-    .filter(p => p !== cur && p.cat === cur.cat && inStock(p) && p.sizes.some(s => sizes.includes(s)))
+    .filter(p => p !== cur && p.cat === cur.cat && p.sizes.some(s => sizes.includes(s) && okAt(p, s)))
     .map(p => ({ p, score: (fam(p.name) === fam(cur.name) ? 0 : 1000) + Math.abs((p.price || 0) - (cur.price || 0)) }))
     .sort((a, b) => a.score - b.score).slice(0, 10).map(x => x.p);
 }
@@ -637,7 +641,7 @@ function renderSim(){
       </button>`).join("")}</div>` : "";
 }
 function updateDetail(){
-  const ok = inStock(cur), c = CATS[cur.cat];
+  const ok = okAt(cur, curSize), c = CATS[cur.cat];
   $("dlgBody").querySelectorAll("[data-dsize]").forEach(b => b.classList.toggle("on", +b.dataset.dsize === curSize));
   $("dPrice").innerHTML = priceHTML(cur, curSize);
   const modelo = `${cur.code}${cur.name ? ` ${cur.name}` : ""} (${cur.desc})`;
