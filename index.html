@@ -313,7 +313,7 @@ const CATS = {
   mujer:  { label:"Mujer",  cover:"Mujeres", img:"img/sk/177873_tpe_hero_lg.webp",
             cm:{35:22,35.5:22.5,36:23,36.5:23.5,37:24,37.5:24.5,38:25,38.5:25.5,39:26,39.5:26.5,40:27} },
   ninos:  { label:"Niños",  cover:"Niños",   img:"img/sk/400141l_bblm_hero_lg.webp",
-            cm:{32:20,34:21.5,35:22,35.5:22.5,36:23,37:24} }
+            cm:{27.5:17,28:17.5,32:20,34:21.5,35:22,35.5:22.5,36:23,37:24} }
 }; // las tallas de cada categoría se calculan solas a partir de los productos
 
 // Productos según la hoja "Catalogo" (Google Sheets). name = modelo, desc = color.
@@ -321,6 +321,9 @@ const CATS = {
 // stock:false = todo el modelo "Sin stock" (al final de la lista). out:[37] = solo esas tallas sin stock.
 // imgs: fotos del modelo (la primera es la principal). Oficiales en img/sk/, del Canva en img/.
 const PRODUCTS = [
+  {cat:"mujer", code:"150291/NAT", name:"Summits – Quiet Dream", desc:"Natural", price:149, sizes:[38], badge:"Nuevo", imgs:["img/sk/150291_nat_hero_lg.webp","img/sk/150291_nat_profile_01.webp","img/sk/150291_nat_profile_05.webp","img/sk/150291_nat_outsole.webp"]},
+  {cat:"mujer", code:"117324/TPE", name:"Bobs B Flex – Flex Lucy", desc:"Topo", price:149, sizes:[38], badge:"Nuevo", imgs:["img/sk/117324_tpe_hero_lg.webp","img/sk/117324_tpe_profile_01.webp","img/sk/117324_tpe_profile_05.webp","img/sk/117324_tpe_outsole.webp"]},
+  {cat:"mujer", code:"150668/BBK", name:"Summits Plus – Summer Haze", desc:"Negro total", price:149, sizes:[36], badge:"Nuevo", imgs:["img/sk/150668_bbk_hero_lg.webp","img/sk/150668_bbk_profile_01.webp","img/sk/150668_bbk_profile_05.webp","img/sk/150668_bbk_outsole.webp"]},
   {cat:"mujer", code:"117391/BBK", name:"Bobs B Flex Hi – Linear Force", desc:"Negro total", price:149, sizes:[35], imgs:["img/sk/117391_bbk_hero_lg.webp","img/sk/117391_bbk_profile_01.webp","img/sk/117391_bbk_profile_05.webp","img/sk/117391_bbk_outsole.webp"]},
   {cat:"mujer", code:"125884/BKMT", name:"Go Walk Max Cushioning Hyper Burst – Nathalie", desc:"Negro multicolor", price:159, sizes:[35,36,37,38,38.5], out:[37], imgs:["img/sk/125884_bkmt_hero_lg.webp","img/sk/125884_bkmt_profile_01.webp","img/sk/125884_bkmt_profile_05.webp","img/sk/125884_bkmt_outsole.webp"]},
   {cat:"mujer", code:"128619/NVLV", name:"Go Run Consistent 2.0 – Captiva", desc:"Azul marino y lavanda", price:159, sizes:[35], imgs:["img/sk/128619_nvlv_hero_lg.webp","img/sk/128619_nvlv_profile_01.webp","img/sk/128619_nvlv_profile_05.webp","img/sk/128619_nvlv_outsole.webp"]},
@@ -348,7 +351,7 @@ const PRODUCTS = [
   {cat:"mujer", code:"150370/NVLV", name:"Skech-Air Dynamight 2.0 – New Heights", desc:"Azul marino y lavanda", price:149, sizes:[36], imgs:["img/sk/150370_nvlv_hero_lg.webp","img/sk/150370_nvlv_profile_01.webp","img/sk/150370_nvlv_profile_05.webp","img/sk/150370_nvlv_outsole.webp"]},
   {cat:"mujer", code:"150668/NVY", name:"Summits Plus – Summer Haze", desc:"Azul marino", price:149, sizes:[36], imgs:["img/sk/150668_nvy_hero_lg.webp","img/sk/150668_nvy_profile_01.webp","img/sk/150668_nvy_profile_05.webp","img/sk/150668_nvy_outsole.webp"]},
   {cat:"mujer", code:"177873/TPE", name:"Uno – Metallic Sliders", desc:"Topo", price:169, sizes:[36,37,38], imgs:["img/sk/177873_tpe_hero_lg.webp","img/sk/177873_tpe_profile_01.webp","img/sk/177873_tpe_profile_05.webp","img/sk/177873_tpe_outsole.webp"]},
-  {cat:"mujer", code:"177873/WHT", name:"Uno – Metallic Sliders", desc:"Blanco", price:169, sizes:[36,37], imgs:["img/sk/177873_wht_hero_lg.webp","img/sk/177873_wht_profile_01.webp"]},
+  {cat:"mujer", code:"177873/WHT", name:"Uno – Metallic Sliders", desc:"Blanco", price:169, sizes:[36,37,39], imgs:["img/sk/177873_wht_hero_lg.webp","img/sk/177873_wht_profile_01.webp"]},
   {cat:"mujer", code:"177873/BLK", name:"Uno – Metallic Sliders", desc:"Negro", price:169, sizes:[36,37], imgs:["img/sk/177873_blk_hero_lg.webp","img/sk/177873_blk_profile_01.webp"]},
   {cat:"mujer", code:"149693/PLUM", name:"Skech-Air Dynamight 2.0 – Soft Expressions", desc:"Ciruela", price:119, sizes:[36], imgs:["img/sk/149693_plum_hero_lg.webp","img/sk/149693_plum_profile_01.webp","img/sk/149693_plum_profile_05.webp","img/sk/149693_plum_outsole.webp"]},
   {cat:"mujer", code:"117617/BLK", name:"Bobs B Love – True Delight", desc:"Negro", price:159, sizes:[36], imgs:["img/sk/117617_blk_hero_lg.webp","img/sk/117617_blk_profile_01.webp","img/sk/117617_blk_profile_05.webp","img/sk/117617_blk_outsole.webp"]},
@@ -481,6 +484,8 @@ const PRODUCTS = [
   {cat:"hombre", code:"232618/BBK", name:"", desc:"Negro total", price:null, sizes:[46], stock:false, imgs:["img/sk/232618_bbk_hero_lg.webp","img/sk/232618_bbk_profile_01.webp","img/sk/232618_bbk_profile_05.webp","img/sk/232618_bbk_outsole.webp"]},
   {cat:"hombre", code:"216705/BBK", name:"", desc:"Negro total", price:null, sizes:[42], stock:false, imgs:["img/sk/216705_bbk_hero_lg.webp","img/sk/216705_bbk_profile_01.webp","img/sk/216705_bbk_profile_05.webp","img/sk/216705_bbk_outsole.webp"]},
   {cat:"hombre", code:"233023/BKCC", name:"", desc:"Negro y carbón", price:null, sizes:[41,42], stock:false, imgs:["img/sk/233023_bkcc_hero_lg.webp","img/sk/233023_bkcc_profile_01.webp","img/sk/233023_bkcc_profile_05.webp","img/sk/233023_bkcc_outsole.webp"]},
+  {cat:"ninos", code:"303989L/BLU", name:"Max Run", desc:"Azul", price:139, sizes:[27.5], badge:"Nuevo", imgs:["img/sk/303989l_blu_hero_lg.webp","img/sk/303989l_blu_profile_01.webp","img/sk/303989l_blu_profile_05.webp","img/sk/303989l_blu_outsole.webp"]},
+  {cat:"ninos", code:"303989L/NVY", name:"Max Run", desc:"Azul marino", price:139, sizes:[28], badge:"Nuevo", imgs:["img/sk/303989l_nvy_hero_lg.webp","img/sk/303989l_nvy_profile_01.webp","img/sk/303989l_nvy_profile_05.webp","img/sk/303989l_nvy_outsole.webp"]},
   {cat:"ninos", code:"304104L/BLU", name:"Contour Foam – Gentle Bloom", desc:"Azul", price:159, sizes:[32,34], imgs:["img/sk/304104l_blu_hero_lg.webp","img/sk/304104l_blu_profile_01.webp","img/sk/304104l_blu_profile_05.webp","img/sk/304104l_blu_outsole.webp"]},
   {cat:"ninos", code:"403905L/BLK", name:"Bounder – Quantarun", desc:"Negro", price:119, sizes:[34], imgs:["img/sk/403905l_blk_hero_lg.webp","img/sk/403905l_blk_profile_01.webp","img/sk/403905l_blk_profile_05.webp","img/sk/403905l_blk_outsole.webp"]},
   {cat:"ninos", code:"418070L/BKCC", name:"Court Tech", desc:"Negro y carbón", price:139, sizes:[35], imgs:["img/sk/418070l_bkcc_hero_lg.webp","img/sk/418070l_bkcc_profile_01.webp","img/sk/418070l_bkcc_profile_05.webp","img/sk/418070l_bkcc_outsole.webp"]},
