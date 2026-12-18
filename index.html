@@ -500,6 +500,16 @@ const PRODUCTS = [
   {cat:"ninos", code:"404206L/NVY", name:"Max Cushioning Glide-Step", desc:"Azul marino", price:169, sizes:[36,37], imgs:["img/sk/404206l_nvy_hero_lg.webp","img/sk/404206l_nvy_profile_01.webp","img/sk/404206l_nvy_profile_05.webp","img/sk/404206l_nvy_outsole.webp"]},
 ];
 /* ========================== */
+// No mostrar lo que no tiene stock: se quitan los modelos agotados y las tallas sin stock
+// (los datos quedan arriba; para volver a mostrarlos como "Sin stock" pon OCULTAR_SIN_STOCK = false).
+const OCULTAR_SIN_STOCK = true;
+if (OCULTAR_SIN_STOCK) {
+  for (let i = PRODUCTS.length - 1; i >= 0; i--) {
+    const p = PRODUCTS[i];
+    if (p.out) { p.sizes = p.sizes.filter(s => !p.out.includes(s)); delete p.out; }
+    if (p.stock === false || !p.sizes.length) PRODUCTS.splice(i, 1);
+  }
+}
 for (const k in CATS) CATS[k].sizes = [...new Set(PRODUCTS.filter(p => p.cat===k).flatMap(p => p.sizes))].sort((a,b) => a-b);
 const inStock = p => p.stock !== false;
 const okAt = (p, s) => inStock(p) && !(s != null && p.out?.includes(s));   // hay stock en esa talla
